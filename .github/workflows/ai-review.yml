@@ -1,72 +1,152 @@
-name: AI helper review
+name: Glow 9.0 — Engineering Review
+
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to review
+        required: true
+        type: number
+
 permissions:
   contents: read
   pull-requests: read
   issues: write
+
+concurrency:
+  group: glow-review-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+
 jobs:
-  review:
-    if: github.event_name == 'pull_request'
+  glow-review:
     runs-on: ubuntu-latest
     steps:
-      - name: Ask DeepSeek to review the changes
+      - name: Review with Glow 9.0 (DeepSeek)
         uses: actions/github-script@v7
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         with:
           script: |
-            const deepseekKey = process.env.DEEPSEEK_API_KEY;
-            if (!deepseekKey) {
-              core.setFailed("Add DEEPSEEK_API_KEY in Settings → Secrets and variables → Actions.");
+            const key = process.env.DEEPSEEK_API_KEY;
+            const prNumber = context.payload.pull_request?.number || Number(core.getInput('pr_number'));
+            const { owner, repo } = context.repo;
+
+            if (!key) {
+              core.setFailed('Missing DEEPSEEK_API_KEY. Add it under Settings → Secrets and variables → Actions.');
+              return;
+            }
+            if (!Number.isInteger(prNumber) || prNumber < 1) {
+              core.setFailed('A valid pull request number is required.');
               return;
             }
 
-            const { owner, repo } = context.repo;
-            const pr = context.payload.pull_request;
-            const files = await github.paginate(
-              github.rest.pulls.listFiles,
-              { owner, repo, pull_number: pr.number, per_page: 100 }
-            );
+            const pr = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: prNumber, per_page: 100
+            });
+            if (!files.length) {
+              core.info('No changed files to review.');
+              return;
+            }
+
+            const [knowledgeResponse, readmeResponse] = await Promise.all([
+              github.rest.repos.getContent({ owner, repo, path: 'GLOW_9.0.md' }).catch(() => null),
+              github.rest.repos.getContent({ owner, repo, path: 'README.md' }).catch(() => null)
+            ]);
+            const decode = (r) => r?.data?.content
+              ? Buffer.from(r.data.content, 'base64').toString('utf8')
+              : '';
+            const knowledge = decode(knowledgeResponse).slice(0, 16000);
+            const readme = decode(readmeResponse).slice(0, 4000);
+
             const diff = files.map(f =>
-              `FILE: ${f.filename}\nSTATUS: ${f.status}\nPATCH:\n${f.patch || "(binary or large file; patch unavailable)"}`
-            ).join("\n\n").slice(0, 45000);
+              [
+                'FILE: ' + f.filename,
+                'STATUS: ' + f.status,
+                'CHANGES: +' + f.additions + ' -' + f.deletions,
+                'PATCH:',
+                f.patch || '(Patch unavailable: binary or oversized file)'
+              ].join('\n')
+            ).join('\n\n').slice(0, 65000);
 
-            const task = `Review this code change for correctness, bugs, security, mobile usability, and regressions. Do not rewrite the code. Give only actionable findings with file names and line references where possible. If there are no important issues, say so.\n\nPR: ${pr.title}\n\nDIFF:\n${diff}`;
+            const system = [
+              'You are Glow 9.0, a senior game engineer, gameplay designer, QA analyst, and security-minded code reviewer.',
+              'You review the STICK ARENA browser game repository. Deeply inspect the provided project knowledge and diff.',
+              'Be strict about evidence. Report only real, actionable defects introduced by this change. Never hallucinate file contents or line numbers.',
+              'Do not write or modify code. Do not approve or merge the PR. Do not reveal hidden reasoning.',
+              'Return concise, useful findings in Russian. Sort by severity: Critical, High, Medium, Low. Include exact file and line where possible, impact/reproduction, and a minimal fix.',
+              'If there are no actionable defects, say exactly that and state the review limitations.',
+              '\nPROJECT KNOWLEDGE:\n' + knowledge,
+              '\nREADME:\n' + readme
+            ].join('\n');
 
-            const response = await fetch("https://api.deepseek.com/chat/completions", {
-              method: "POST",
+            const user = [
+              'Review this pull request for correctness, gameplay, input/touch, mobile responsiveness, canvas rendering, performance, security, accessibility, and regressions.',
+              'PR #' + prNumber + ': ' + pr.data.title,
+              'Base: ' + pr.data.base.ref + ' | Head: ' + pr.data.head.ref,
+              'Changed files: ' + files.length,
+              '\nDIFF:\n' + diff,
+              '\nRemember: patches may omit unchanged context. Do not claim tests were executed.'
+            ].join('\n');
+
+            const response = await fetch('https://api.deepseek.com/chat/completions', {
+              method: 'POST',
               headers: {
-                "Authorization": `Bearer ${deepseekKey}`,
-                "Content-Type": "application/json"
+                'Authorization': 'Bearer ' + key,
+                'Content-Type': 'application/json'
               },
               body: JSON.stringify({
-                model: "deepseek-flash",
+                model: 'deepseek-flash',
+                thinking: { type: 'enabled' },
                 messages: [
-                  { role: "system", content: "You are a careful senior software engineer performing a pull-request review. Be specific, concise, and do not invent issues." },
-                  { role: "user", content: task }
+                  { role: 'system', content: system },
+                  { role: 'user', content: user }
                 ],
-                temperature: 0.2
+                max_tokens: 6000,
+                temperature: 0.1
               })
             });
 
-            const body = await response.json();
+            const raw = await response.text();
+            let body;
+            try { body = JSON.parse(raw); } catch { body = { raw: raw.slice(0, 1500) }; }
             if (!response.ok) {
-              throw new Error(`DeepSeek API error ${response.status}: ${JSON.stringify(body).slice(0, 1000)}`);
+              const message = body.error?.message || body.message || raw.slice(0, 1000);
+              if (response.status === 402) {
+                core.setFailed('DeepSeek API returned 402 Insufficient Balance. The GitHub integration and secret were reached; add API balance at DeepSeek Platform, then rerun this workflow.');
+              } else {
+                core.setFailed('DeepSeek API error ' + response.status + ': ' + message);
+              }
+              return;
             }
 
-            const review = body.choices?.[0]?.message?.content || "No review text returned.";
-            await github.rest.issues.createComment({
-              owner,
-              repo,
-              issue_number: pr.number,
-              body: [
-                "## DeepSeek code review",
-                review,
-                "",
-                "---",
-                "_Automated AI review. Verify findings before changing code._"
-              ].join("\n")
+            const review = body.choices?.[0]?.message?.content?.trim();
+            if (!review) {
+              core.setFailed('DeepSeek returned an empty review.');
+              return;
+            }
+
+            const marker = '<!-- glow-9-review -->';
+            const commentBody = marker + '\n' + review +
+              '\n\n---\n_Automated review by Glow 9.0 (DeepSeek). Verify findings before changing code._';
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: prNumber, per_page: 100
             });
+            const previous = comments.find(c =>
+              c.user?.type === 'Bot' && c.body?.includes(marker)
+            );
+
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner, repo, comment_id: previous.id, body: commentBody
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: prNumber, body: commentBody
+              });
+            }
+            core.info('Glow 9.0 review posted for PR #' + prNumber + '.');
