@@ -1,0 +1,81 @@
+name: AI helper review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+  issues: write
+jobs:
+  review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask DeepSeek and Qwen to review the changes
+        uses: actions/github-script@v7
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          QWEN_API_KEY: ${{ secrets.QWEN_API_KEY }}
+        with:
+          script: |
+            const deepseekKey = process.env.DEEPSEEK_API_KEY;
+            const qwenKey = process.env.QWEN_API_KEY;
+            if (!deepseekKey || !qwenKey) {
+              core.setFailed("Add DEEPSEEK_API_KEY and QWEN_API_KEY in Settings → Secrets and variables → Actions.");
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const files = await github.paginate(
+              github.rest.pulls.listFiles,
+              { owner, repo, pull_number: pr.number, per_page: 100 }
+            );
+            const diff = files.map(f =>
+              `FILE: ${f.filename}\nSTATUS: ${f.status}\nPATCH:\n${f.patch || "(binary or large file; patch unavailable)"}`
+            ).join("\n\n").slice(0, 45000);
+
+            const task = `Review this code change for correctness, bugs, security, mobile usability, and regressions. Do not rewrite the code. Give only actionable findings with file names and line references where possible. If there are no important issues, say so.\n\nPR: ${pr.title}\n\nDIFF:\n${diff}`;
+
+            async function ask(url, key, model) {
+              const response = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Authorization": `Bearer ${key}`,
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  model,
+                  messages: [
+                    { role: "system", content: "You are a careful senior software engineer performing a pull-request review. Be specific, concise, and do not invent issues." },
+                    { role: "user", content: task }
+                  ],
+                  temperature: 0.2
+                })
+              });
+              const body = await response.json();
+              if (!response.ok) throw new Error(`${model} API error ${response.status}: ${JSON.stringify(body).slice(0, 1000)}`);
+              return body.choices?.[0]?.message?.content || "No review text returned.";
+            }
+
+            const [deepseek, qwen] = await Promise.all([
+              ask("https://api.deepseek.com/chat/completions", deepseekKey, "deepseek-flash"),
+              ask("https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions", qwenKey, "qwen-plus")
+            ]);
+
+            const body = [
+              "## DeepSeek review",
+              deepseek,
+              "",
+              "## Qwen review",
+              qwen,
+              "",
+              "---",
+              "_Automated AI review. Verify findings before changing code._"
+            ].join("\n");
+
+            await github.rest.issues.createComment({
+              owner, repo, issue_number: pr.number, body
+            });
