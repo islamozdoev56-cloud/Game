@@ -241,7 +241,8 @@ test("The dormant exercise system still records a single difficult rep", () => {
 
 test("The approved night sequence leaves both parents, Ronda, and the caller unresolved", () => {
   const line = STORY["night-entry"][0].text;
-  assert.match(line, /пятеро вооружённых людей в масках/);
+  assert.match(line, /пятеро людей в масках.*тёмной спортивной одежде/);
+  assert.doesNotMatch(line, /вооруж|оружие|оружием/i);
   assert.equal(STORY["night-entry"].length, 1);
   assert.doesNotMatch(STORY["ronda-crisis"].map((entry) => entry.text).join(" "), /Ронда погибла|Ронда умерла/i);
   assert.doesNotMatch(STORY["kim-wounded"].map((entry) => entry.text).join(" "), /Ким выжил|Ким погиб|Ким умер/i);

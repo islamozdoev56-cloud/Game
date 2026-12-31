@@ -1,16 +1,66 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DIALOGUE_CHOICES, FAMILY, NIGHT_INTRUDERS, ROUTINE_COPY, SCHOOL_MOVES, SHOP_ITEMS, SKILLS, ZERAF_AGE_STAGES } from "./content";
-import { canAutoAdvanceCinematic, CINEMATIC_TEXT_SPEEDS, cinematicLineDelay } from "./cinematicPlayback";
+import {
+  canAutoAdvanceCinematic,
+  CINEMATIC_TEXT_SPEEDS,
+  cinematicLineDelay,
+  cinematicTimelineForStage,
+  formatCameraFrame,
+  interpolateCameraFrame,
+  readCinematicSettings,
+  updateCinematicSettings,
+  type CinematicTextSpeed,
+} from "./cinematicPlayback";
 import { PixelPerson } from "./CharacterSprites";
 import AudioControls from "./AudioControls";
 import RoomNavigationScene from "./RoomNavigationScene";
 import SceneEffects from "./SceneEffects";
 import type { FamilyMemberId, FoodId, GameState, GameViewProps, ZerafAgeStageId } from "./types";
 import "./game-view.css";
+import "./cinematic-motion.css";
 
 const household: FamilyMemberId[] = ["kim", "michelle", "ronda"];
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 function SceneArt({ state, kimFightOutfit = false }: { state: GameState; kimFightOutfit?: boolean }) {
+  const timeline = cinematicTimelineForStage(state.stage);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const initialViewBox = useRef(formatCameraFrame(timeline.camera)).current;
+  const currentCamera = useRef(timeline.camera);
+  useIsomorphicLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const target = timeline.camera;
+    const from = currentCamera.current;
+    const reducedMotion = typeof window !== "undefined"
+      && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    const sameFrame = from.x === target.x && from.y === target.y
+      && from.width === target.width && from.height === target.height;
+    if (state.paused || reducedMotion || sameFrame || typeof window === "undefined" || !window.requestAnimationFrame) {
+      if (!state.paused) {
+        currentCamera.current = target;
+        svg.setAttribute("viewBox", formatCameraFrame(target));
+      }
+      return;
+    }
+
+    const startedAt = performance.now();
+    let frameId = 0;
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / timeline.cameraDurationMs);
+      const frame = interpolateCameraFrame(from, target, progress);
+      svg.setAttribute("viewBox", formatCameraFrame(frame));
+      currentCamera.current = frame;
+      if (progress < 1) {
+        frameId = window.requestAnimationFrame(animate);
+      } else {
+        currentCamera.current = target;
+      }
+    };
+    frameId = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [state.paused, state.stage, timeline]);
+
   const night = state.scene === "night";
   const hospital = state.scene === "hospital";
   const school = state.scene === "school";
@@ -111,32 +161,21 @@ function SceneArt({ state, kimFightOutfit = false }: { state: GameState; kimFigh
     : hospital
       ? hospitalDay ? "#f3ecc8" : hospitalRecollapse ? "#9fb4cc" : hospitalDenial ? "#b7cfdf" : "#e6f4df"
       : "#f5d99a";
-  const closeShots: Partial<Record<GameState["stage"], string>> = {
-    "family": "55 0 610 300",
-    "school-arrival": "160 0 400 280",
-    "school-fight": "160 0 400 280",
-    dinner: "95 10 540 280",
-    pushup: "145 20 430 255",
-    "parent-conversation": "190 0 400 270",
-    "ronda-tv": "145 5 480 270",
-    "night-entry": "95 -2 580 330",
-    "ronda-crisis": "95 -10 520 300",
-    "kim-fight": "150 -8 470 315",
-    "kim-wounded": "175 3 390 275",
-    "family-crisis": "145 -20 455 300",
-    "michelle-death": "145 -20 455 300",
-    sirens: "105 -4 570 330",
-    "zeraf-collapse": "180 0 360 270",
-    "hospital-wake": "185 0 360 270",
-    "hospital-doctor": "145 0 500 300",
-    "hospital-denial": "195 0 340 270",
-    "hospital-recollapse": "195 0 340 270",
-    "hospital-next-day": "160 0 420 280",
-    "chapter-one-end": "120 0 480 300",
-  };
-
   return (
-    <svg className="pol-scene-art" data-stage={state.stage} data-scene={state.scene} viewBox={closeShots[state.stage] ?? "0 0 720 300"} role="img" aria-label={sceneLabel} preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges">
+    <svg
+      ref={svgRef}
+      className="pol-scene-art"
+      data-stage={state.stage}
+      data-scene={state.scene}
+      data-beat={timeline.beat}
+      data-lines-remaining={state.dialogueQueue.length}
+      data-choice={state.choice ?? undefined}
+      viewBox={initialViewBox}
+      role="img"
+      aria-label={sceneLabel}
+      preserveAspectRatio="xMidYMid slice"
+      shapeRendering="crispEdges"
+    >
       <defs>
         <linearGradient id="pol-scene-wall-material" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={hospital ? hospitalDay ? "#f0f2e4" : hospitalRecollapse ? "#c0ccce" : hospitalDenial ? "#d2dddf" : "#e5ece6" : night ? "#394b5b" : school ? "#d7ddd0" : "#e6dfc9"} />
@@ -502,8 +541,12 @@ function DialoguePortrait({ state }: { state: GameState }) {
 }
 
 function CinematicScreen({ state, onEvent }: { state: GameState; onEvent: GameViewProps["onEvent"] }) {
-  const [autoPlay, setAutoPlay] = useState(true);
-  const [textSpeed, setTextSpeed] = useState<number>(1);
+  const [playbackSettings, setPlaybackSettings] = useState(readCinematicSettings);
+  const autoPlay = playbackSettings.autoPlay;
+  const textSpeed = playbackSettings.textSpeed;
+  const updatePlaybackSettings = (patch: { autoPlay?: boolean; textSpeed?: CinematicTextSpeed }) => {
+    setPlaybackSettings(updateCinematicSettings(patch));
+  };
   const advancedLineRef = useRef<string | null>(null);
   const lineKey = `${state.stage}:${state.dialogueQueue.length}:${state.dialogue?.speaker ?? ""}:${state.dialogue?.text ?? "choice"}`;
   const advanceCurrentBlock = useCallback(() => {
@@ -535,7 +578,7 @@ function CinematicScreen({ state, onEvent }: { state: GameState; onEvent: GameVi
         </header>
         <section className="pol-frame pol-cinema-frame">
           <div className={`pol-cinema-art pol-grade-${state.scene}`}>
-            <SceneArt key={state.scene} state={state} />
+            <SceneArt state={state} />
             <SceneEffects mood={state.scene} paused={state.paused} />
             <span className="pol-location">{state.scene === "hospital" ? "БОЛЬНИЦА" : state.scene === "school" ? "ШКОЛА" : state.scene === "night" ? "ДОМ · НОЧЬ" : "ДОМ ЗЕРАФА"}</span>
             <span className="pol-cinema-shot">{CINEMATIC_STAGE_LABELS[state.stage] ?? "СЦЕНА"}</span>
@@ -577,7 +620,7 @@ function CinematicScreen({ state, onEvent }: { state: GameState; onEvent: GameVi
                   type="checkbox"
                   data-testid="toggle-auto-play"
                   checked={autoPlay}
-                  onChange={(event) => setAutoPlay(event.target.checked)}
+                  onChange={(event) => updatePlaybackSettings({ autoPlay: event.target.checked })}
                 />
                 <span>Авто</span>
               </label>
@@ -586,7 +629,7 @@ function CinematicScreen({ state, onEvent }: { state: GameState; onEvent: GameVi
                 <select
                   data-testid="select-text-speed"
                   value={textSpeed}
-                  onChange={(event) => setTextSpeed(Number(event.target.value))}
+                  onChange={(event) => updatePlaybackSettings({ textSpeed: Number(event.target.value) as CinematicTextSpeed })}
                 >
                   {CINEMATIC_TEXT_SPEEDS.map((speed) => (
                     <option key={speed} value={speed}>{speed === 1 ? "Обычная" : `${speed}×`}</option>

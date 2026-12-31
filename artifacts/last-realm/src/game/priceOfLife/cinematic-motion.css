@@ -1,0 +1,250 @@
+/*
+ * «Цена жизни» — quiet, finite pixel-stage performances.
+ * Motion stays inside the existing sprite groups; positions and scale are untouched.
+ */
+.pol-scene-art[data-beat="family-settle"] .pol-sprite-motion {
+  animation: pol-family-settle 920ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="school-approach"] [data-testid="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-approach-watch 780ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="school-defeat"] [data-testid="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-child-loss 1120ms steps(4, end) both;
+}
+.pol-scene-art[data-beat="school-defeat"] [data-testid="art-character-bully"] .pol-sprite-motion {
+  animation: pol-defeat-stillness 760ms steps(2, end) both;
+}
+.pol-scene-art[data-beat="dinner-talk"] [data-testid^="art-character-"] .pol-sprite-motion {
+  animation: pol-restrained-talk 1100ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="pushup-effort"] [data-testid="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-pushup-strain 1320ms steps(4, end) both;
+}
+.pol-scene-art[data-beat="pushup-effort"][data-lines-remaining="0"] [data-testid="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-pushup-exhausted 860ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="parents-talk"] [data-testid^="art-character-"] .pol-sprite-motion {
+  animation: pol-parents-talk 980ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="ronda-tv"] [data-testid="art-character-ronda"] .pol-sprite-motion {
+  animation: pol-ronda-tv 900ms steps(3, end) both;
+}
+.pol-scene-art[data-choice="school-speak"] [data-testid="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-choice-resolve 720ms steps(3, end) both;
+}
+.pol-scene-art[data-choice="school-silent"] [data-testid="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-choice-withdraw 720ms steps(3, end) both;
+}
+.pol-scene-art[data-choice="dinner-ask-boxing"] [data-testid="art-character-kim"] .pol-sprite-motion {
+  animation: pol-choice-listen 760ms steps(3, end) both;
+}
+.pol-scene-art[data-choice="dinner-listen"] [data-testid="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-choice-listen 760ms steps(3, end) both;
+}
+
+.pol-scene-art[data-beat="night-entry"] [data-testid^="art-character-robber-"] .pol-sprite-entry {
+  animation-name: pol-staggered-entry;
+  animation-timing-function: steps(4, end);
+  animation-fill-mode: both;
+}
+.pol-scene-art[data-beat="night-entry"] [data-testid="art-character-ronda"] .pol-sprite-motion {
+  animation: pol-entry-shock 780ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="ronda-crisis"] [data-testid="art-character-ronda"] .pol-sprite-motion {
+  animation: pol-ronda-crisis 880ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="kim-resists"] [data-testid^="art-character-kim"] .pol-sprite-motion {
+  animation: pol-kim-resists 1040ms steps(4, end) both;
+}
+.pol-scene-art[data-beat="kim-wounded"] [data-testid^="art-character-kim"] .pol-sprite-motion {
+  animation: pol-wounded-sag 1080ms steps(4, end) both;
+}
+.pol-scene-art[data-beat="family-crisis"] [data-testid^="art-character-"] .pol-sprite-motion {
+  animation: pol-family-shock 920ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="sirens-retreat"] [data-testid^="art-character-zeraf"] .pol-sprite-motion,
+.pol-scene-art[data-beat="sirens-retreat"] [data-testid^="art-character-kim"] .pol-sprite-motion {
+  animation: pol-siren-aftershock 860ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="zeraf-collapse"] [data-testid^="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-zeraf-collapse 940ms steps(4, end) both;
+}
+
+.pol-scene-art[data-beat="hospital-wake"] [data-testid^="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-hospital-wake 1100ms steps(4, end) both;
+}
+.pol-scene-art[data-beat="doctor-explains"] [data-testid^="art-character-"] .pol-sprite-motion {
+  animation: pol-doctor-explains 1050ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="hospital-denial"] [data-testid^="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-hospital-denial 920ms steps(3, end) both;
+}
+.pol-scene-art[data-beat="hospital-recollapse"] [data-testid^="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-hospital-recollapse 980ms steps(4, end) both;
+}
+.pol-scene-art[data-beat="hospital-next-day"] [data-testid^="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-next-day-wake 1080ms steps(4, end) both;
+}
+.pol-scene-art[data-beat="chapter-one-end"] [data-testid^="art-character-zeraf"] .pol-sprite-motion {
+  animation: pol-chapter-end-still 820ms steps(3, end) both;
+}
+
+/* Variant delays preserve the same entrance and retreat arc, one figure at a time. */
+.pol-scene-art[data-beat="night-entry"] [data-testid="art-character-robber-2"] .pol-sprite-entry { animation-delay: 90ms !important; }
+.pol-scene-art[data-beat="night-entry"] [data-testid="art-character-robber-3"] .pol-sprite-entry { animation-delay: 180ms !important; }
+.pol-scene-art[data-beat="night-entry"] [data-testid="art-character-robber-4"] .pol-sprite-entry { animation-delay: 270ms !important; }
+.pol-scene-art[data-beat="night-entry"] [data-testid="art-character-robber-5"] .pol-sprite-entry { animation-delay: 360ms !important; }
+.pol-scene-art[data-beat="sirens-retreat"] [data-testid="art-character-robber-2"] .pol-sprite-entry { animation-delay: 70ms !important; }
+.pol-scene-art[data-beat="sirens-retreat"] [data-testid="art-character-robber-3"] .pol-sprite-entry { animation-delay: 140ms !important; }
+.pol-scene-art[data-beat="sirens-retreat"] [data-testid="art-character-robber-4"] .pol-sprite-entry { animation-delay: 210ms !important; }
+.pol-scene-art[data-beat="sirens-retreat"] [data-testid="art-character-robber-5"] .pol-sprite-entry { animation-delay: 280ms !important; }
+
+@keyframes pol-family-settle {
+  0% { transform: translateY(-1px); }
+  44% { transform: translateY(1px); }
+  100% { transform: translateY(0); }
+}
+@keyframes pol-approach-watch {
+  0% { transform: translateY(0); }
+  45% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
+}
+@keyframes pol-child-loss {
+  0% { transform: translate(0, 0) rotate(0); }
+  28% { transform: translate(-1px, -1px) rotate(-2deg); }
+  63% { transform: translate(1px, 2px) rotate(5deg); }
+  100% { transform: translate(0, 1px) rotate(2deg); }
+}
+@keyframes pol-defeat-stillness {
+  0% { transform: translateY(0); }
+  45% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
+}
+@keyframes pol-restrained-talk {
+  0% { transform: translateY(0); }
+  34% { transform: translateY(-1px); }
+  68% { transform: translateY(0) rotate(-1deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+@keyframes pol-pushup-strain {
+  0% { transform: translateY(0); }
+  29% { transform: translateY(-3px); }
+  54% { transform: translateY(-1px); }
+  75% { transform: translateY(2px) rotate(2deg); }
+  100% { transform: translateY(1px) rotate(1deg); }
+}
+@keyframes pol-pushup-exhausted {
+  0% { transform: translateY(-1px) rotate(0); }
+  58% { transform: translateY(2px) rotate(2deg); }
+  100% { transform: translateY(1px) rotate(1deg); }
+}
+@keyframes pol-parents-talk {
+  0% { transform: translateY(0); }
+  38% { transform: translateY(-1px) rotate(1deg); }
+  70% { transform: translateY(0) rotate(-1deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+@keyframes pol-ronda-tv {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
+}
+@keyframes pol-choice-resolve {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-2px) rotate(-1deg); }
+  100% { transform: translateY(0); }
+}
+@keyframes pol-choice-withdraw {
+  0% { transform: translateX(0); }
+  60% { transform: translateX(-2px) rotate(-1deg); }
+  100% { transform: translateX(0) rotate(0); }
+}
+@keyframes pol-choice-listen {
+  0% { transform: translateY(0) rotate(0); }
+  54% { transform: translateY(-1px) rotate(1deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+@keyframes pol-staggered-entry {
+  0% { opacity: 0; transform: translateX(20px); }
+  52% { opacity: .72; transform: translateX(-2px); }
+  78% { opacity: 1; transform: translateX(1px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes pol-entry-shock {
+  0% { transform: translateY(0); }
+  38% { transform: translate(-2px, -1px); }
+  100% { transform: translate(-1px, 0); }
+}
+@keyframes pol-ronda-crisis {
+  0% { transform: translateY(-1px) rotate(-1deg); }
+  62% { transform: translateY(2px) rotate(2deg); }
+  100% { transform: translateY(1px) rotate(1deg); }
+}
+@keyframes pol-kim-resists {
+  0% { transform: translateX(0) rotate(0); }
+  32% { transform: translateX(-4px) rotate(-2deg); }
+  66% { transform: translateX(3px) rotate(2deg); }
+  100% { transform: translateX(0) rotate(0); }
+}
+@keyframes pol-wounded-sag {
+  0% { transform: translateY(-1px) rotate(0); }
+  55% { transform: translateY(2px) rotate(2deg); }
+  100% { transform: translateY(1px) rotate(1deg); }
+}
+@keyframes pol-family-shock {
+  0% { transform: translateY(0); }
+  28% { transform: translateY(-2px); }
+  58% { transform: translateY(1px) rotate(-1deg); }
+  100% { transform: translateY(1px); }
+}
+@keyframes pol-siren-aftershock {
+  0% { transform: translateY(-1px); }
+  55% { transform: translateY(1px); }
+  100% { transform: translateY(0); }
+}
+@keyframes pol-zeraf-collapse {
+  0% { transform: translateY(-1px) rotate(0); }
+  55% { transform: translateY(2px) rotate(3deg); }
+  100% { transform: translateY(1px) rotate(1deg); }
+}
+@keyframes pol-hospital-wake {
+  0% { transform: translateY(2px); }
+  46% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
+}
+@keyframes pol-doctor-explains {
+  0% { transform: translateY(0); }
+  42% { transform: translateY(-1px); }
+  72% { transform: translateY(0) rotate(1deg); }
+  100% { transform: translateY(0); }
+}
+@keyframes pol-hospital-denial {
+  0% { transform: translateY(0) rotate(0); }
+  42% { transform: translateY(-1px) rotate(-2deg); }
+  100% { transform: translateY(0) rotate(-1deg); }
+}
+@keyframes pol-hospital-recollapse {
+  0% { transform: translateY(0) rotate(0); }
+  58% { transform: translateY(3px) rotate(3deg); }
+  100% { transform: translateY(2px) rotate(2deg); }
+}
+@keyframes pol-next-day-wake {
+  0% { transform: translateY(2px); }
+  48% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
+}
+@keyframes pol-chapter-end-still {
+  0% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pol-scene-art[data-beat] {
+    transition: none !important;
+  }
+  .pol-scene-art[data-beat] *,
+  .pol-scene-art[data-beat] *::before,
+  .pol-scene-art[data-beat] *::after {
+    animation: none !important;
+  }
+}

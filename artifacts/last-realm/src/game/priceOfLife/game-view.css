@@ -413,13 +413,13 @@
 .pol-choice-arrow { justify-self: end; font: 18px "Pixel", monospace; }
 .pol-cinema-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pol-cinema-actions [data-testid="button-cutscene-next"] { margin-left: auto; }
-.pol-cinema-actions .pol-button { min-height: 42px; }
+.pol-cinema-actions .pol-button { min-height: 44px; }
 .pol-playback-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 34px;
+  min-height: 40px;
   padding: 5px 8px;
   color: #58665a;
   background: #e5dece;
@@ -428,10 +428,10 @@
 }
 .pol-auto-toggle,
 .pol-playback-speed { display: inline-flex; align-items: center; gap: 7px; }
-.pol-auto-toggle { min-height: 32px; cursor: pointer; font-weight: 700; }
-.pol-auto-toggle input { width: 16px; height: 16px; margin: 0; accent-color: #53695a; }
+.pol-auto-toggle { min-height: 36px; cursor: pointer; font-weight: 700; }
+.pol-auto-toggle input { width: 18px; height: 18px; margin: 0; accent-color: #53695a; }
 .pol-playback-speed select {
-  min-height: 30px;
+  min-height: 34px;
   padding: 4px 24px 4px 8px;
   color: #35463c;
   background: #f1eadb;
@@ -679,7 +679,8 @@
   .pol-cinema-art,.pol-chapter-end .pol-cinema-art { min-height: 0; aspect-ratio: 16 / 9; border-right: 0; border-bottom: 2px solid #34443e; }
   .pol-cinema-art > svg { min-height: 0; }
   .pol-cinema-copy,.pol-chapter-end-copy { gap: 10px; padding: 12px; }
-  .pol-cinema-dialog,.pol-cinema-paused { min-height: 96px; padding: 12px; }
+  .pol-cinema-dialog { flex: 0 0 auto; min-height: 96px; padding: 12px; }
+  .pol-cinema-paused { min-height: 96px; padding: 12px; }
   .pol-cinema-dialog { gap: 10px; }
   .pol-dialog-portrait { flex-basis: 44px; width: 44px; height: 62px; }
   .pol-cinema-dialog p { font-size: 13px; line-height: 1.55; }
@@ -688,9 +689,11 @@
   .pol-cinema-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .pol-cinema-actions [data-testid="button-cutscene-next"] { grid-column: 1 / -1; grid-row: 1; margin-left: 0; }
   .pol-cinema-actions [data-testid="button-skip-scene"] { grid-column: 1 / -1; }
-  .pol-playback-controls { min-height: 32px; padding: 4px 7px; }
+  .pol-playback-controls { min-height: 40px; padding: 5px 7px; }
   .pol-playback-speed { gap: 5px; }
-  .pol-playback-speed select { min-height: 32px; padding: 4px 20px 4px 6px; }
+  .pol-playback-speed select { min-height: 36px; padding: 4px 20px 4px 6px; }
+  .pol-cinema-actions .pol-button { min-height: 44px; }
+  .pol-auto-toggle { min-height: 40px; }
   .pol-cinema-hint { margin-top: 0; }
   .pol-chapter-end-copy h1 { font-size: 23px; }
 }
@@ -701,18 +704,29 @@
   .pol-cinema-frame,.pol-chapter-end { display: grid; height: calc(100dvh - 10px); min-height: 0; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .85fr); overflow: auto; }
   .pol-cinema-art,.pol-chapter-end .pol-cinema-art { min-height: 0; height: calc(100dvh - 105px); align-self: center; aspect-ratio: auto; border-right: 2px solid #34443e; border-bottom: 0; }
   .pol-cinema-art > svg { min-height: 0; }
-  .pol-cinema-copy,.pol-chapter-end-copy { gap: 8px; padding: 10px; overflow-y: auto; }
-  .pol-cinema-dialog,.pol-cinema-paused { min-height: 70px; padding: 9px; }
+  .pol-cinema-copy,.pol-chapter-end-copy { min-height: 0; gap: 4px; padding: 8px; overflow-y: auto; align-content: start; }
+  .pol-cinema-heading { gap: 4px; padding-bottom: 6px; }
+  .pol-cinema-dialog { flex: 0 0 auto; min-height: 92px; padding: 6px; }
+  .pol-cinema-dialog .pol-speaker { margin-bottom: 5px; }
+  .pol-cinema-paused { min-height: 86px; padding: 9px; }
   .pol-cinema-dialog { gap: 8px; }
   .pol-dialog-portrait { flex-basis: 38px; width: 38px; height: 48px; }
   .pol-narrator-portrait span { font-size: 17px; }
-  .pol-dialogue-choices { gap: 5px; }
-  .pol-dialogue-choice { grid-template-columns: 22px minmax(0, 1fr) 12px; gap: 7px; min-height: 42px; padding: 5px 7px; font-size: 10px !important; }
-  .pol-choice-number { width: 20px; height: 20px; font-size: 8px; }
+  .pol-dialogue-choices { gap: 4px; }
+  .pol-dialogue-choice { grid-template-columns: 24px minmax(0, 1fr) 12px; gap: 7px; min-height: 44px; padding: 6px 8px; font-size: 12px !important; line-height: 1.3; }
+  .pol-choice-number { width: 22px; height: 22px; font-size: 9px; }
   .pol-choice-feedback { padding: 5px 8px; }
   .pol-cinema-dialog p { font-size: 12px; line-height: 1.4; }
-  .pol-cinema-actions .pol-button { min-height: 36px; padding: 7px 9px; }
-  .pol-cinema-copy > .pol-audio { gap: 5px; padding: 7px; }
+  .pol-cinema-actions { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1fr); gap: 6px; }
+  .pol-cinema-actions [data-testid="button-cutscene-next"] { grid-column: 1 / -1; grid-row: auto; margin-left: 0; }
+  .pol-cinema-actions .pol-button { min-height: 44px; padding: 7px 8px; }
+  .pol-playback-controls { min-height: 40px; padding: 5px 7px; }
+  .pol-auto-toggle { min-height: 38px; }
+  .pol-playback-speed select { min-height: 36px; }
+  .pol-cinema-copy > .pol-audio { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; padding: 5px 7px; }
+  .pol-cinema-copy > .pol-audio .pol-audio-heading,
+  .pol-cinema-copy > .pol-audio > p { grid-column: 1 / -1; }
+  .pol-cinema-copy > .pol-audio .pol-audio-range { gap: 2px; }
   .pol-cinema-hint { display: none; }
   .pol-chapter-end-copy h1 { font-size: 20px; }
 }
@@ -800,7 +814,6 @@
   background: #34453d;
   box-shadow: inset -1px 0 #c8b994;
 }
-.pol-cinema-art > svg { image-rendering: pixelated; }
 .pol-cinema-shot, .pol-end-marker {
   background: #293c34ed;
   border-color: #c7a66b;
@@ -848,6 +861,7 @@
 .pol-location, .pol-cinema-shot, .pol-end-marker { z-index: 2; }
 .pol-scene-art {
   filter: saturate(1.06) contrast(1.035);
+  transition: filter 600ms ease;
 }
 .pol-grade-night .pol-scene-art {
   filter: saturate(.82) contrast(1.09) brightness(.86);
@@ -925,7 +939,6 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .pol-cinema-frame, .pol-chapter-end { background: #eee8d9; }
   .pol-cinema-copy, .pol-chapter-end-copy { background: #f0e9db; }
-  .pol-cinema-actions .pol-button { min-height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pol-sprite-zeraf, .pol-sprite-kim, .pol-sprite-kim-fight,
