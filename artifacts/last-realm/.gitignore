@@ -1,0 +1,25 @@
+# Local configuration and credentials must never enter a source backup.
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Generated output and local test artifacts.
+/dist/
+/node_modules/
+/coverage/
+/test-results/
+/playwright-report/
+/android/.gradle/
+/android/local.properties
+/android/app/build/
+/android/build/
+/android/capacitor-cordova-android-plugins/
+/android/app/src/main/assets/public/
+/android/app/src/main/assets/capacitor.config.json
+*.jks
+*.keystore

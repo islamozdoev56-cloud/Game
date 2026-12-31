@@ -1,0 +1,6 @@
+- [Цена жизни resource policy](price-of-life-resource-policy.md) — Use only free tools and licensed/local art; no paid APIs, trials, or chargeable operations.
+- [Цена жизни story boundaries](price-of-life-story-boundaries.md) — Keep the author's supplied plot intact; do not reveal Kim's past or invent the night invasion's outcome.
+- [Цена жизни pixel-art direction](price-of-life-pixel-art.md) — Use original 2D pixel-art scenes and characters, with responsive keyboard and touch controls.
+- [Цена жизни gameplay direction](price-of-life-gameplay-direction.md) — Use an original daily life-fighter simulation loop; treat Punch Club only as high-level pacing reference, never as material to copy.
+- [Цена жизни character appearance](price-of-life-character-appearance.md) — Preserve the author's exact family designs and five individually measured, masked former fighters.
+- [Цена жизни age progression](price-of-life-aging.md) — Keep Zeraff age nine at the opening; future models and growth must follow author-approved time jumps.

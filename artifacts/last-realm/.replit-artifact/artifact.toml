@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "ЦЕНА ЖИЗНИ"
+description = "Оригинальная 2D pixel-art narrative fighting/RPG о девятилетнем Зерафе: семейный пролог, школьные поражения и постепенное обучение."
+version = "1.0.0"
+id = "artifacts/last-realm"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23112
+
+[services.development]
+run = "pnpm --filter @workspace/price-of-life run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/price-of-life", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/last-realm/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23112"
+BASE_PATH = "/"
