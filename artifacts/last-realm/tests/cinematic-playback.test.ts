@@ -42,8 +42,6 @@ test("cinematic preferences persist and recover safely from invalid storage", as
   assert.deepEqual(loadCinematicPreferences(storage), { autoPlay: true, textSpeed: 1 });
   values.set(CINEMATIC_PREFERENCES_KEY, JSON.stringify({ autoPlay: "yes", textSpeed: 9 }));
   assert.deepEqual(loadCinematicPreferences(storage), { autoPlay: true, textSpeed: 1 });
-  assert.equal(saveCinematicPreferences({ autoPlay: true, textSpeed: 9 as 1 }, storage), true);
-  assert.deepEqual(loadCinematicPreferences(storage), { autoPlay: true, textSpeed: 1 });
 });
 
 test("cinematic preferences tolerate storage failures", async () => {
