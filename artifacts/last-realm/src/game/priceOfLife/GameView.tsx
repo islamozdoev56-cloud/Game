@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DIALOGUE_CHOICES, FAMILY, NIGHT_INTRUDERS, ROUTINE_COPY, SCHOOL_MOVES, SHOP_ITEMS, SKILLS, ZERAF_AGE_STAGES } from "./content";
-import { canAutoAdvanceCinematic, CINEMATIC_TEXT_SPEEDS, cinematicLineDelay } from "./cinematicPlayback";
+import { canAutoAdvanceCinematic, CINEMATIC_TEXT_SPEEDS, cinematicLineDelay, loadCinematicPreferences, saveCinematicPreferences } from "./cinematicPlayback";
 import { PixelPerson } from "./CharacterSprites";
 import AudioControls from "./AudioControls";
 import RoomNavigationScene from "./RoomNavigationScene";
@@ -502,8 +502,15 @@ function DialoguePortrait({ state }: { state: GameState }) {
 }
 
 function CinematicScreen({ state, onEvent }: { state: GameState; onEvent: GameViewProps["onEvent"] }) {
-  const [autoPlay, setAutoPlay] = useState(true);
-  const [textSpeed, setTextSpeed] = useState<number>(1);
+  const [preferences, setPreferences] = useState(() => loadCinematicPreferences());
+  const { autoPlay, textSpeed } = preferences;
+  const setAutoPlay = (value: boolean) => setPreferences((current) => ({ ...current, autoPlay: value }));
+  const setTextSpeed = (value: number) => {
+    if (CINEMATIC_TEXT_SPEEDS.includes(value as (typeof CINEMATIC_TEXT_SPEEDS)[number])) {
+      setPreferences((current) => ({ ...current, textSpeed: value as (typeof CINEMATIC_TEXT_SPEEDS)[number] }));
+    }
+  };
+  useEffect(() => { saveCinematicPreferences(preferences); }, [preferences]);
   const advancedLineRef = useRef<string | null>(null);
   const lineKey = `${state.stage}:${state.dialogueQueue.length}:${state.dialogue?.speaker ?? ""}:${state.dialogue?.text ?? "choice"}`;
   const advanceCurrentBlock = useCallback(() => {
