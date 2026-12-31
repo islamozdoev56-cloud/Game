@@ -35,3 +35,57 @@ export function cinematicLineDelay(
 
   return Math.min(16000, Math.max(2600, Math.round(readingTime / safeSpeed)));
 }
+
+
+export interface CinematicPreferences {
+  autoPlay: boolean;
+  textSpeed: (typeof CINEMATIC_TEXT_SPEEDS)[number];
+}
+
+export const DEFAULT_CINEMATIC_PREFERENCES: CinematicPreferences = {
+  autoPlay: true,
+  textSpeed: 1,
+};
+
+export const CINEMATIC_PREFERENCES_KEY = "price-of-life-cinematic-preferences-v1";
+
+export function loadCinematicPreferences(
+  storage?: Pick<Storage, "getItem">,
+): CinematicPreferences {
+  try {
+    const target = storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    const raw = target?.getItem(CINEMATIC_PREFERENCES_KEY);
+    if (!raw) return { ...DEFAULT_CINEMATIC_PREFERENCES };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return { ...DEFAULT_CINEMATIC_PREFERENCES };
+    const value = parsed as Record<string, unknown>;
+    return {
+      autoPlay: typeof value.autoPlay === "boolean" ? value.autoPlay : DEFAULT_CINEMATIC_PREFERENCES.autoPlay,
+      textSpeed: CINEMATIC_TEXT_SPEEDS.includes(value.textSpeed as (typeof CINEMATIC_TEXT_SPEEDS)[number])
+        ? value.textSpeed as CinematicPreferences["textSpeed"]
+        : DEFAULT_CINEMATIC_PREFERENCES.textSpeed,
+    };
+  } catch {
+    return { ...DEFAULT_CINEMATIC_PREFERENCES };
+  }
+}
+
+export function saveCinematicPreferences(
+  preferences: CinematicPreferences,
+  storage?: Pick<Storage, "setItem">,
+): boolean {
+  try {
+    const target = storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!target) return false;
+    const safePreferences: CinematicPreferences = {
+      autoPlay: preferences.autoPlay,
+      textSpeed: CINEMATIC_TEXT_SPEEDS.includes(preferences.textSpeed)
+        ? preferences.textSpeed
+        : DEFAULT_CINEMATIC_PREFERENCES.textSpeed,
+    };
+    target.setItem(CINEMATIC_PREFERENCES_KEY, JSON.stringify(safePreferences));
+    return true;
+  } catch {
+    return false;
+  }
+}
