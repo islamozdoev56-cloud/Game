@@ -93,9 +93,9 @@ class Game extends Phaser.Scene{
     this.cachePrompt=this.add.text(235,650,'',{fontSize:12,color:'#ffe6a5',backgroundColor:'#241a13',padding:5}).setOrigin(.5).setDepth(40);if(this.cacheOpened){this.cache.list[1].setFillStyle(0x45352b);this.cache.list[2].setVisible(false)}
     this.npc.body.setImmovable(true);this.physics.add.collider(this.player,this.npc);this.npcTalkKey=this.input.keyboard.addKey('E');this.interactPressed=false;this.input.keyboard.on('keydown-E',()=>{this.interactPressed=true});
     // Dedicated touch interaction button for NPCs, runes, and treasure on phones.
-    this.interactButton=this.add.container(W-70,H-180).setScrollFactor(0).setDepth(22);
-    const interactCircle=this.add.circle(0,0,27,0x80622c,.96).setStrokeStyle(3,0xffdf9a).setInteractive();
-    this.interactButton.add([interactCircle,this.add.text(0,0,'E',{fontSize:22,color:'#fff3d4',fontStyle:'bold'}).setOrigin(.5)]);
+    this.interactButton=this.add.container(W-70,H-255).setScrollFactor(0).setDepth(22);
+    const interactCircle=this.add.circle(0,0,29,0x80622c,.96).setStrokeStyle(3,0xffdf9a).setInteractive();
+    this.interactButton.add([interactCircle,this.add.text(0,0,'✋',{fontSize:23,color:'#fff3d4'}).setOrigin(.5),this.add.text(0,39,'ДЕЙСТВИЕ',{fontSize:8,color:'#fff0c8',backgroundColor:'#34291c',padding:2}).setOrigin(.5)]);
     interactCircle.on('pointerdown',()=>{this.interactPressed=true});
 
     this.joy={active:false,id:null,x:0,y:0};
