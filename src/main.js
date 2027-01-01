@@ -1,4 +1,15 @@
-import Phaser from 'phaser';
+let Phaser;
+try {
+  ({ default: Phaser } = await import('https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.esm.js'));
+} catch (firstError) {
+  try {
+    ({ default: Phaser } = await import('https://unpkg.com/phaser@3.90.0/dist/phaser.esm.js'));
+  } catch (secondError) {
+    const root = document.getElementById('game');
+    if (root) root.innerHTML = `<div style="max-width:420px;padding:28px;color:#f2eaff;text-align:center;font:16px/1.6 system-ui"><h2>Не удалось загрузить игровой движок</h2><p>Проверь подключение к интернету и отключи блокировщик контента для этой страницы. Затем обнови игру.</p><small style="color:#aabbd8">Не удалось подключиться к двум независимым CDN.</small></div>`;
+    throw secondError;
+  }
+}
 
 const W=480,H=800,SAVE='echo-last-light-save';
 class Menu extends Phaser.Scene{
