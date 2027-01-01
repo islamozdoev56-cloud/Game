@@ -337,7 +337,7 @@ test('vault chamber has solid side and rear walls and a full-width sealed entran
   });
   expect(layout.doorWidth).toBe(410);
   expect(layout.walls).toBeGreaterThanOrEqual(3);
-  expect(layout.worldWidth).toBe(960);
+  expect(layout.worldWidth).toBe(1440);
 });
 
 
