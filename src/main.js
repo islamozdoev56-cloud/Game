@@ -40,6 +40,7 @@ class Game extends Phaser.Scene{
     for(let y=70;y<1280;y+=96)this.add.rectangle(480+Math.sin(y/180)*18,y,190,90,0x344044).setStrokeStyle(2,0x59645b,.5);
     for(let i=0;i<110;i++){let x=Phaser.Math.Between(20,940),y=Phaser.Math.Between(20,1260);this.add.ellipse(x,y,Phaser.Math.Between(8,24),Phaser.Math.Between(6,17),i%3?0x34443d:0x4b5148).setAngle(Phaser.Math.Between(0,90))}
     this.obstacles=this.physics.add.staticGroup();
+    this.buildRuins();
     [[90,180],[160,410],[820,260],[870,590],[110,800],[835,960],[160,1110],[790,1160]].forEach(([x,y])=>{let o=this.add.rectangle(x,y,38,42,0x57412f);this.physics.add.existing(o,true);this.obstacles.add(o);this.add.circle(x,y-24,36,0x174638).setStrokeStyle(3,0x2d7656)});
     this.player=this.actor(480,170,0x273b74,0x8ddcff);this.physics.add.collider(this.player,this.obstacles);this.cameras.main.startFollow(this.player,true,.08,.08);
     this.enemies=this.physics.add.group();
@@ -60,7 +61,7 @@ class Game extends Phaser.Scene{
       return {x,y,label,base,caption,index:i};
     });
     this.add.text(270,825,'НАДПИСЬ: «Страж первым. Исток вторым. Корона последней».',{fontSize:11,color:'#d8cba7',backgroundColor:'#211e27',padding:5,wordWrap:{width:260},align:'center'}).setOrigin(.5).setDepth(5);
-    this.secretDoor=this.add.rectangle(270,1025,150,26,0x4b3b58).setStrokeStyle(3,0xb09bc8).setDepth(6);this.physics.add.existing(this.secretDoor,true);this.obstacles.add(this.secretDoor);
+    this.secretDoor=this.add.rectangle(270,1025,410,26,0x4b3b58).setStrokeStyle(3,0xb09bc8).setDepth(6);this.physics.add.existing(this.secretDoor,true);this.obstacles.add(this.secretDoor);
     this.add.rectangle(270,1085,170,130,0x1b2b35,.8).setStrokeStyle(3,0x536d78,.8).setDepth(-1);
     this.vaultChest=this.add.container(270,1120,[this.add.rectangle(0,7,48,30,0x60462f).setStrokeStyle(2,0xd1a65f),this.add.rectangle(0,-8,52,13,0x987044).setStrokeStyle(2,0xe5c17e),this.add.circle(0,5,4,0xffdf83)]).setDepth(7);
     this.vaultPrompt=this.add.text(270,1078,'',{fontSize:12,color:'#ffe8ad',backgroundColor:'#211b14',padding:5}).setOrigin(.5).setDepth(40);
@@ -102,6 +103,31 @@ class Game extends Phaser.Scene{
     this.add.text(W-92,18,'🎒',{fontSize:22,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.toggleInventory());
     this.add.text(W-18,18,'Ⅱ',{fontSize:22,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.pausedGame?this.resumeGame():this.pauseGame());
     this.add.text(W-18,66,'ЗАДАНИЯ',{fontSize:12,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.toggleQuests());
+  }
+  buildRuins(){
+    // The sealed vault is a real enclosed room: its door spans the entire entrance.
+    const addWall=(x,y,w,h,color=0x514b48)=>{
+      const wall=this.add.rectangle(x,y,w,h,color).setStrokeStyle(2,0x887d70,.85).setDepth(4);
+      this.physics.add.existing(wall,true);this.obstacles.add(wall);
+      return wall;
+    };
+    addWall(65,1120,22,190);addWall(475,1120,22,190);addWall(270,1215,430,22);
+    [[83,1038],[457,1038],[83,1200],[457,1200]].forEach(([x,y])=>{
+      this.add.rectangle(x,y,30,30,0x62584d).setStrokeStyle(2,0xb09b7d).setDepth(5);
+      this.add.circle(x,y-8,8,0x8c806c,.55).setDepth(6);
+    });
+    this.add.rectangle(270,1110,330,145,0x29383a,.24).setStrokeStyle(1,0x52686a,.45).setDepth(-1);
+    for(let i=0;i<9;i++){
+      const x=105+(i%3)*165,y=1060+Math.floor(i/3)*65;
+      this.add.line(0,x,y,x+28,y+12,0x68706a,.35).setLineWidth(2).setDepth(1);
+    }
+    const archive=(x,y,w,h)=>this.add.rectangle(x,y,w,h,0x625747,.8).setStrokeStyle(3,0x9a896c,.7).setDepth(2);
+    archive(145,390,150,16);archive(70,490,16,210);archive(220,600,165,16);
+    archive(295,425,16,70);archive(295,555,16,90);
+    [[105,425],[185,425],[105,565],[265,565]].forEach(([x,y])=>{
+      this.add.rectangle(x,y,20,34,0x756953).setStrokeStyle(2,0xb19a74).setDepth(3);
+      this.add.rectangle(x,y-22,26,8,0x9c8968).setDepth(3);
+    });
   }
   actor(x,y,color,detail){const shadow=this.add.ellipse(0,15,34,13,0x050914,.45);const torso=this.add.rectangle(0,0,20,25,color).setStrokeStyle(2,0x0b1020);const head=this.add.circle(0,-18,10,detail).setStrokeStyle(2,0x11182a);const c=this.add.container(x,y,[shadow,torso,head]);c.head=head;c.torso=torso;c.shadow=shadow;c.setTint=(tint)=>{torso.setFillStyle(tint);head.setFillStyle(tint)};c.clearTint=()=>{torso.setFillStyle(color);head.setFillStyle(detail)};this.physics.add.existing(c);c.body.setSize(22,28);c.body.setCollideWorldBounds(true);this.tweens.add({targets:head,y:-20,duration:520,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});this.tweens.add({targets:shadow,scaleX:.88,duration:520,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});return c}
   spawn(x,y,hp,boss,type='stalker'){const palette={stalker:[0x41434d,0xd9e1eb],brute:[0x59402f,0xffb36b],wraith:[0x263e58,0x77dfff],hexer:[0x49305f,0xd5a2ff],boss:[0x421d50,0xff7a9c]};const colors=palette[type]||palette.stalker;let e=this.actor(x,y,colors[0],colors[1]);e.hp=hp;e.maxHp=hp;e.isBoss=boss;e.enemyType=type;e.attackPulse=0;const wide=boss?48:30;e.hpBack=this.add.rectangle(0,boss?-48:-39,wide,5,0x170e1b).setStrokeStyle(1,0xaaa0b9);e.hpFill=this.add.rectangle(-wide/2, boss?-48:-39,wide,3,0xe66b78).setOrigin(0,0.5);e.add([e.hpBack,e.hpFill]);if(type==='brute'){e.add(this.add.triangle(-12,-27,0,10,8,0,16,10,0xffb36b));e.add(this.add.triangle(12,-27,0,10,8,0,16,10,0xffb36b))}else if(type==='wraith'){e.add(this.add.circle(0,2,15,0x6fdcff,.18));e.setAlpha(.88)}else if(type==='hexer'){e.add(this.add.triangle(0,-29,-12,16,0,0,12,16,0xb88be8));e.add(this.add.circle(0,-18,3,0xffffff))}else if(boss){e.add(this.add.circle(0,-18,17,0xff547f,.18).setStrokeStyle(2,0xff9ab3))}if(type==='wraith')this.tweens.add({targets:e,alpha:.62,duration:700,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});else if(boss)this.tweens.add({targets:e,scaleX:1.07,scaleY:1.07,duration:850,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});else if(type==='brute')this.tweens.add({targets:e.torso,scaleX:1.08,duration:900,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});this.enemies.add(e);return e}
