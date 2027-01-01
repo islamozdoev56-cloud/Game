@@ -451,3 +451,48 @@ test('mobile action control highlights only when an interaction is in range', as
   expect(idleAlpha).toBeLessThan(0.5);
   expect(nearAlpha).toBe(1);
 });
+
+
+test('ash guardian telegraphs its shockwave and armor reduces the hit', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    window.__ECHO_TEST__.movePlayer(720,1810);
+    s.armorIndex = 1;
+    s.hp = 100;
+    s.invuln = 0;
+    s.bossAttackCD = 901;
+    s.update(100,2);
+    const telegraphShown = !!s.bossTelegraph && s.bossTelegraph.active;
+    s.update(200,901);
+    return { telegraphShown, hp: s.hp, invuln: s.invuln, bossActive: s.boss.active };
+  });
+  expect(result.telegraphShown).toBe(true);
+  expect(result.hp).toBe(82);
+  expect(result.invuln).toBe(850);
+  expect(result.bossActive).toBe(true);
+});
+
+test('player attack and light burst both damage the ash guardian', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    window.__ECHO_TEST__.movePlayer(720,1710);
+    s.boss.setPosition(720,1750);
+    s.boss.body.reset(720,1750);
+    const before = s.boss.hp;
+    s.attack();
+    const afterAttack = s.boss.hp;
+    s.skillCD = 0;
+    s.useSkill();
+    return { before, afterAttack, afterSkill: s.boss.hp };
+  });
+  expect(result.afterAttack).toBeLessThan(result.before);
+  expect(result.afterSkill).toBeLessThan(result.afterAttack);
+});
