@@ -401,3 +401,19 @@ test('expanded world map keeps the player and distant boss inside the map frame'
   expect(marker.y).toBeGreaterThanOrEqual(220);
   expect(marker.y).toBeLessThanOrEqual(527);
 });
+
+
+test('mobile interaction button opens nearby treasure without a keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    window.__ECHO_TEST__.movePlayer(235, 690);
+    s.interactButton.list[0].emit('pointerdown');
+  });
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().cacheOpened)).toBe(true);
+  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().coins)).toBe(20);
+});
