@@ -6,10 +6,32 @@
   <meta name="theme-color" content="#090d20" />
   <title>Эхо последнего света</title>
   <link rel="stylesheet" href="./src/style.css" />
-  <script type="importmap">{"imports":{"phaser":"https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.esm.js"}}</script>
 </head>
 <body>
-  <div id="game"></div>
-  <script type="module" src="./src/main.js"></script>
+  <div id="game"><div id="boot" style="padding:24px;color:#e8e3ff;text-align:center;font:16px system-ui">Загрузка игрового движка…</div></div>
+  <script>
+    (function () {
+      const root = document.getElementById('game');
+      function fail(message) {
+        root.innerHTML = '<div style="max-width:420px;padding:24px;color:#f2eaff;text-align:center;font:16px/1.6 system-ui"><h2>Игра не смогла запуститься</h2><p>' + message + '</p><button onclick="location.reload()" style="padding:12px 20px;border:0;border-radius:8px;background:#5937a0;color:white">Повторить</button></div>';
+      }
+      function load(url, fallback) {
+        const s = document.createElement('script');
+        s.src = url;
+        s.onload = function () {
+          if (!window.Phaser) { if (fallback) load(fallback); else fail('Файл движка загрузился, но Phaser не найден.'); return; }
+          import('./src/main.js?v=3').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
+        };
+        s.onerror = function () {
+          if (fallback) load(fallback);
+          else fail('Не удалось загрузить игровой движок. Проверь интернет или блокировщик контента.');
+        };
+        document.head.appendChild(s);
+      }
+      window.addEventListener('error', function (e) { console.error(e.error || e.message); if (!document.querySelector('canvas')) fail('Ошибка JavaScript: ' + (e.message || 'неизвестная ошибка')); });
+      window.addEventListener('unhandledrejection', function (e) { console.error(e.reason); fail('Ошибка загрузки: ' + (e.reason && e.reason.message || e.reason)); });
+      load('https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js', 'https://unpkg.com/phaser@3.90.0/dist/phaser.min.js');
+    })();
+  </script>
 </body>
 </html>
