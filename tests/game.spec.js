@@ -341,16 +341,17 @@ test('vault chamber has solid side and rear walls and a full-width sealed entran
 });
 
 
-test('engine loader falls back when the primary CDN is unavailable', async ({ page }) => {
-  const primary = 'https://cdnjs.cloudflare.com/ajax/libs/phaser/3.90.0/phaser.min.js';
-  let primaryFailed = false;
-  await page.route(primary, route => {
-    primaryFailed = true;
-    return route.abort();
+test('game loads its bundled Phaser engine without relying on a CDN', async ({ page }) => {
+  let localEngineLoaded = false;
+  let externalEngineRequested = false;
+  page.on('request', request => {
+    if (request.url().includes('/vendor/phaser.min.js')) localEngineLoaded = true;
+    if (/cdnjs|jsdelivr|unpkg/.test(request.url()) && request.url().includes('phaser')) externalEngineRequested = true;
   });
   await page.goto('/?test=1');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 25000 });
-  expect(primaryFailed).toBe(true);
+  expect(localEngineLoaded).toBe(true);
+  expect(externalEngineRequested).toBe(false);
   await expect.poll(() => page.evaluate(() => !!window.__ECHO_TEST__)).toBe(true);
 });
 
