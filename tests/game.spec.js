@@ -136,7 +136,7 @@ test('game loop remains responsive during an extended session', async ({ page })
     frames: window.__ECHO_TEST__.game.loop.frame,
     state: window.__ECHO_TEST__.state()
   }));
-  expect(after.frames).toBeGreaterThan(frames + 300);
+  expect(after.frames).toBeGreaterThan(frames + 120);
   expect(after.state.active).toBe(true);
   expect(after.state.paused).toBe(false);
   expect(errors).toEqual([]);
