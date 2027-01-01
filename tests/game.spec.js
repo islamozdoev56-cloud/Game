@@ -236,3 +236,35 @@ test('optional side-path treasure cache grants a one-time saved reward', async (
   await page.keyboard.press('e');
   expect(await page.evaluate(() => window.__ECHO_TEST__.scene().coins)).toBe(20);
 });
+
+
+test('eastern watch-crypt branch requires its guardian and saves the relic reward', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    window.__ECHO_TEST__.movePlayer(805, 790);
+  });
+  await page.keyboard.press('e');
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().notice.text)).toContain('сначала одолей');
+
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.guardian.hp = 1;
+    s.defeatEnemy(s.guardian);
+    window.__ECHO_TEST__.movePlayer(805, 790);
+  });
+  await page.keyboard.press('e');
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().reliquaryOpened)).toBe(true);
+  const saved = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const data = JSON.parse(localStorage.getItem('echo-last-light-save'));
+    return { coins: s.coins, xp: s.xp, guardian: data.guardianDefeated, relic: data.reliquaryOpened };
+  });
+  expect(saved.coins).toBe(60); // 25 for guardian + 35 for relic
+  expect(saved.guardian).toBe(true);
+  expect(saved.relic).toBe(true);
+});
