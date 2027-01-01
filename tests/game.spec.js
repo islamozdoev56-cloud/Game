@@ -75,3 +75,70 @@ test('quest reward and boss victory path execute', async ({ page }) => {
   const victory = await page.evaluate(() => window.__ECHO_TEST__.state());
   expect(victory.ended).toBe(true);
 });
+
+test('mobile layout, map, inventory, quests, shard pickup, and armor work', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const canvas = await page.locator('#game canvas').boundingBox();
+  expect(canvas.width).toBeLessThanOrEqual(390);
+  expect(canvas.height).toBeLessThanOrEqual(844);
+  expect(canvas.width).toBeGreaterThan(300);
+
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.toggleMap();
+  });
+  expect(await page.evaluate(() => !!window.__ECHO_TEST__.scene().mapUi)).toBe(true);
+  await page.evaluate(() => window.__ECHO_TEST__.scene().toggleMap());
+
+  await page.evaluate(() => window.__ECHO_TEST__.scene().toggleInventory());
+  expect(await page.evaluate(() => !!window.__ECHO_TEST__.scene().inventoryUi)).toBe(true);
+  await page.evaluate(() => window.__ECHO_TEST__.scene().toggleInventory());
+
+  await page.evaluate(() => window.__ECHO_TEST__.scene().toggleQuests());
+  expect(await page.evaluate(() => !!window.__ECHO_TEST__.scene().questUi)).toBe(true);
+  await page.evaluate(() => window.__ECHO_TEST__.scene().toggleQuests());
+
+  await page.evaluate(() => window.__ECHO_TEST__.movePlayer(340, 500));
+  await page.waitForTimeout(250);
+  expect((await page.evaluate(() => window.__ECHO_TEST__.state())).active).toBe(true);
+  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().collectedShards.length)).toBe(1);
+
+  const hpLoss = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const enemy = s.enemies.getChildren().find(e => e.active && e.enemyType === 'brute');
+    s.armorIndex = 1;
+    s.hp = 100;
+    s.invuln = 0;
+    s.hitPlayer(enemy);
+    return 100 - s.hp;
+  });
+  expect(hpLoss).toBe(10);
+  expect(errors).toEqual([]);
+});
+
+test('game loop remains responsive during an extended session', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const frames = await page.evaluate(() => window.__ECHO_TEST__.game.loop.frame);
+  await page.waitForTimeout(12000);
+  const after = await page.evaluate(() => ({
+    frames: window.__ECHO_TEST__.game.loop.frame,
+    state: window.__ECHO_TEST__.state()
+  }));
+  expect(after.frames).toBeGreaterThan(frames + 300);
+  expect(after.state.active).toBe(true);
+  expect(after.state.paused).toBe(false);
+  expect(errors).toEqual([]);
+});
+
