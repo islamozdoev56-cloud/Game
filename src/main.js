@@ -41,6 +41,7 @@ class Game extends Phaser.Scene{
     for(let i=0;i<260;i++){let x=Phaser.Math.Between(20,1420),y=Phaser.Math.Between(20,1900);this.add.ellipse(x,y,Phaser.Math.Between(8,24),Phaser.Math.Between(6,17),i%3?0x34443d:0x4b5148).setAngle(Phaser.Math.Between(0,90))}
     this.obstacles=this.physics.add.staticGroup();
     this.buildRuins();
+    this.buildNaturalWorld();
     [[90,180],[160,410],[820,260],[870,590],[110,800],[835,960],[160,1110],[790,1160]].forEach(([x,y])=>{let o=this.add.rectangle(x,y,38,42,0x57412f);this.physics.add.existing(o,true);this.obstacles.add(o);this.add.circle(x,y-24,36,0x174638).setStrokeStyle(3,0x2d7656)});
     this.player=this.actor(480,170,0x273b74,0x8ddcff,'hero');this.physics.add.collider(this.player,this.obstacles);this.cameras.main.startFollow(this.player,true,.08,.08);
     this.enemies=this.physics.add.group();
@@ -122,6 +123,48 @@ class Game extends Phaser.Scene{
     this.add.text(W-92,18,'🎒',{fontSize:22,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.toggleInventory());
     this.add.text(W-18,18,'Ⅱ',{fontSize:22,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.pausedGame?this.resumeGame():this.pauseGame());
     this.add.text(W-18,66,'ЗАДАНИЯ',{fontSize:12,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.toggleQuests());
+  }
+  buildNaturalWorld(){
+    // Procedural ground dressing inspired by the Java prototype, kept lightweight for phones.
+    const rng=new Phaser.Math.RandomDataGenerator(['echo-forest-2027']);
+    for(let i=0;i<230;i++){
+      const x=rng.between(28,1410),y=rng.between(28,1880);
+      // Keep the central route, puzzles, NPC, treasure and boss arena readable.
+      const protectedSpots=[[480,170,170],[620,300,95],[235,690,95],[805,790,145],[270,1120,150],[720,1810,190]];
+      if(protectedSpots.some(([px,py,r])=>Phaser.Math.Distance.Between(x,y,px,py)<r))continue;
+      const color=i%5===0?0x71806a:i%3===0?0x596b58:0x34483e;
+      const fleck=this.add.ellipse(x,y,rng.between(5,13),rng.between(3,8),color,rng.real(.22,.48)).setAngle(rng.between(0,180)).setDepth(0);
+    }
+    this.naturalTrees=this.physics.add.staticGroup();
+    const clusters=[[105,250],[1280,260],[1180,690],[1300,980],[1120,1320],[1260,1580],[170,1450],[330,1640],[980,1740]];
+    clusters.forEach(([cx,cy],ci)=>{
+      const count=ci%3===0?5:4;
+      for(let n=0;n<count;n++){
+        const x=Phaser.Math.Clamp(cx+rng.between(-95,95),45,1395);
+        const y=Phaser.Math.Clamp(cy+rng.between(-75,75),45,1855);
+        const safe=[[480,170,150],[620,300,100],[235,690,105],[805,790,155],[270,1120,155],[720,1810,210]];
+        if(safe.some(([px,py,r])=>Phaser.Math.Distance.Between(x,y,px,py)<r))continue;
+        if(this.naturalTrees.getChildren().some(t=>Phaser.Math.Distance.Between(x,y,t.x,t.y)<74))continue;
+        const shadow=this.add.ellipse(x,y+17,48,17,0x050914,.45).setDepth(2);
+        const trunk=this.add.rectangle(x,y+4,15,28,0x49352f).setStrokeStyle(2,0x2b2527).setDepth(3);
+        const crown=this.add.container(x,y-22,[
+          this.add.ellipse(0,4,62,48,ci%2?0x254d3b:0x31543d).setStrokeStyle(2,0x527451,.9),
+          this.add.ellipse(-10,-5,37,29,0x416d4a,.95),
+          this.add.ellipse(9,8,31,25,0x1e4437,.95),
+          this.add.ellipse(-12,-13,15,8,0x78966a,.55)
+        ]).setDepth(5);
+        const body=this.add.rectangle(x,y+10,25,23,0xffffff,0).setDepth(4);
+        this.physics.add.existing(body,true);this.naturalTrees.add(body);
+        body.treeParts={shadow,trunk,crown};body.setSize(25,23);
+      }
+    });
+    // Ambient drifting lights echo the Java prototype's particles without allocating per frame.
+    this.ambientLights=[];
+    for(let i=0;i<34;i++){
+      const mote=this.add.circle(rng.between(35,1405),rng.between(40,1880),rng.between(1,3),0xd9f4c1,rng.real(.2,.62)).setDepth(8);
+      this.ambientLights.push({sprite:mote,phase:rng.real(0,Math.PI*2),speed:rng.real(.25,.8),originY:mote.y});
+    }
+    this.physics.add.collider(this.player,this.naturalTrees);
   }
   buildRuins(){
     // The sealed vault is a real enclosed room: its door spans the entire entrance.
@@ -234,7 +277,7 @@ class Game extends Phaser.Scene{
     btn.on('pointerdown',()=>this.resumeGame());this.pauseUi.add([bg,title,btn]);
   }
   resumeGame(){if(!this.pausedGame)return;this.pausedGame=false;if(this.pauseUi){this.pauseUi.destroy(true);this.pauseUi=null}}
-  update(t,dt){if(this.pausedGame)return;this.autosaveCD+=dt;if(this.autosaveCD>=5000){this.autosaveCD=0;this.save()}this.attackCD=Math.max(0,this.attackCD-dt);this.skillCD=Math.max(0,this.skillCD-dt);this.dashCD=Math.max(0,this.dashCD-dt);this.invuln=Math.max(0,this.invuln-dt);if(this.noticeTime>0&&(this.noticeTime-=dt)<=0)this.notice.setText('');
+  update(t,dt){if(this.pausedGame)return;if(this.ambientLights)this.ambientLights.forEach(m=>{m.phase+=dt*.001*m.speed;m.sprite.y=m.originY+Math.sin(m.phase)*9;m.sprite.alpha=.25+Math.abs(Math.sin(m.phase))*.35});this.autosaveCD+=dt;if(this.autosaveCD>=5000){this.autosaveCD=0;this.save()}this.attackCD=Math.max(0,this.attackCD-dt);this.skillCD=Math.max(0,this.skillCD-dt);this.dashCD=Math.max(0,this.dashCD-dt);this.invuln=Math.max(0,this.invuln-dt);if(this.noticeTime>0&&(this.noticeTime-=dt)<=0)this.notice.setText('');
     let k=this.keys,x=(k.A.isDown||k.LEFT.isDown?-1:0)+(k.D.isDown||k.RIGHT.isDown?1:0),y=(k.W.isDown||k.UP.isDown?-1:0)+(k.S.isDown||k.DOWN.isDown?1:0);if(this.joy.active){x=this.joy.x;y=this.joy.y}
     this.move=new Phaser.Math.Vector2(x,y).normalize();this.npcNearby=Phaser.Math.Distance.Between(this.player.x,this.player.y,this.npc.x,this.npc.y)<78;this.cacheNearby=Phaser.Math.Distance.Between(this.player.x,this.player.y,235,690)<78;this.cachePrompt.setText(this.cacheNearby?(this.cacheOpened?'СУНДУК ПУСТ':'E · ОТКРЫТЬ СУНДУК'):'');this.cachePrompt.setPosition(235,650);this.reliquaryNearby=Phaser.Math.Distance.Between(this.player.x,this.player.y,805,790)<88;this.reliquaryPrompt.setText(this.reliquaryNearby?(this.reliquaryOpened?'РЕЛИКВАРИЙ ПУСТ':this.guardianDefeated?'E · ЗАБРАТЬ ПЕЧАТЬ':'ЗАПЕРТО · ПОБЕДИ ДОЗОРНОГО'):'');this.runeNearby=this.puzzleRunes.findIndex(r=>Phaser.Math.Distance.Between(this.player.x,this.player.y,r.x,r.y)<72);this.vaultNearby=Phaser.Math.Distance.Between(this.player.x,this.player.y,270,1120)<82;this.vaultPrompt.setText(this.vaultNearby?(this.vaultOpened?'ТАЙНИК ОПУСТОШЁН':this.puzzleStep===3?'E · ОТКРЫТЬ ТАЙНИК':'ПРОХОД ЗАПЕЧАТАН'):'');this.interactButton.setAlpha(this.npcNearby||this.cacheNearby||this.reliquaryNearby||this.runeNearby>=0||this.vaultNearby?1:.38);const interact=this.interactPressed;this.interactPressed=false;if(interact&&this.runeNearby>=0){this.activateRune(this.runeNearby)}else if(interact&&this.vaultNearby){this.openVault()}else if(interact&&this.reliquaryNearby){this.openReliquary()}else if(interact&&this.cacheNearby){this.openCache()}else if(this.npcNearby&&interact){if(this.collectedShards.length===4){this.npcTruthKnown=true;this.hint('Странник: «Теперь ты знаешь правду. Король сам запустил ритуал, чтобы навсегда подчинить источник. Страж Пепла был его последним хранителем — и последней жертвой».')}else{this.hint('Странник: «Собери четыре осколка. Они покажут, что произошло в ночь, когда исчезло солнце».')}}if(!this.dashingUntil||this.time.now>=this.dashingUntil)this.player.body.setVelocity(this.move.x*170,this.move.y*170);if(this.move.lengthSq()){this.player.facing=this.move.x<-.08?-1:this.move.x>.08?1:this.player.facing;this.player.sprite.setFlipX(this.player.facing<0);this.player.sprite.angle=Phaser.Math.Linear(this.player.sprite.angle,Phaser.Math.Clamp(this.move.x*7,-7,7),.22);this.player.sprite.y=-4+Math.sin(t*.025)*1.6;this.player.shadow.scaleX=.82}else{this.player.sprite.angle=Phaser.Math.Linear(this.player.sprite.angle,0,.18);this.player.sprite.y=Phaser.Math.Linear(this.player.sprite.y,-3,.12);this.player.shadow.scaleX=1}
     this.enemies.getChildren().forEach(e=>{if(!e.active)return;let d=Phaser.Math.Distance.Between(e.x,e.y,this.player.x,this.player.y);const a=Math.atan2(this.player.y-e.y,this.player.x-e.x);if(d>20){e.facing=Math.cos(a)<0?-1:1;e.sprite.setFlipX(e.facing<0);e.sprite.y=-3+Math.sin(t*.018+e.x*.03)*1.2}else e.sprite.y=Phaser.Math.Linear(e.sprite.y,-3,.15);if(e.enemyType==='hexer'){if(d<145)e.body.setVelocity(-Math.cos(a)*38,-Math.sin(a)*38);else if(d>230)e.body.setVelocity(Math.cos(a)*35,Math.sin(a)*35);else e.body.setVelocity(0,0)}else if(d<240){const speed=e.isBoss?58:e.enemyType==='brute'?30:e.enemyType==='wraith'?78:52;e.body.setVelocity(Math.cos(a)*speed,Math.sin(a)*speed)}else e.body.setVelocity(0,0)});
