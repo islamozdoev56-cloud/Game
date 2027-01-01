@@ -42,7 +42,7 @@ class Game extends Phaser.Scene{
     this.obstacles=this.physics.add.staticGroup();
     this.buildRuins();
     [[90,180],[160,410],[820,260],[870,590],[110,800],[835,960],[160,1110],[790,1160]].forEach(([x,y])=>{let o=this.add.rectangle(x,y,38,42,0x57412f);this.physics.add.existing(o,true);this.obstacles.add(o);this.add.circle(x,y-24,36,0x174638).setStrokeStyle(3,0x2d7656)});
-    this.player=this.actor(480,170,0x273b74,0x8ddcff);this.physics.add.collider(this.player,this.obstacles);this.cameras.main.startFollow(this.player,true,.08,.08);
+    this.player=this.actor(480,170,0x273b74,0x8ddcff,'hero');this.physics.add.collider(this.player,this.obstacles);this.cameras.main.startFollow(this.player,true,.08,.08);
     this.enemies=this.physics.add.group();
     [[390,430,'stalker'],[570,570,'brute'],[450,760,'wraith'],[620,900,'hexer'],[420,1030,'brute']].forEach(([x,y,type],i)=>this.spawn(x,y,i===4?55:30,false,type));
     this.boss=this.spawn(480,1190,180,true,'boss');
@@ -74,7 +74,7 @@ class Game extends Phaser.Scene{
     this.shards=this.physics.add.staticGroup();
     [[340,500],[700,720],[300,980],[670,1130]].forEach(([x,y],id)=>{if(this.collectedShards.includes(id))return;let s=this.add.star(x,y,4,7,14,0x70eaff).setStrokeStyle(2,0xd7fbff);s.shardId=id;this.physics.add.existing(s,true);this.shards.add(s)});
     this.physics.add.overlap(this.player,this.shards,(p,s)=>{const id=s.shardId;this.collectedShards.push(id);s.destroy();this.coins++;const memories=['Королевский архив: «В ночь перед катастрофой двор приказал запечатать солнечный храм».','Память стражника: «Нам велели не выпускать жителей из нижнего города. Приказ пришёл из самого дворца».','Запись учёного: «Источник не погас сам. Его сердце перегрузили, пытаясь подчинить свет короне».','Последнее воспоминание: «Король знал цену ритуала. Он выбрал власть — и обрёк целый мир».'];this.hint('Осколок '+(id+1)+'/4 · '+memories[id]);this.hudUpdate();this.save()});
-    this.physics.add.overlap(this.player,this.npc= this.actor(620,300,0x6a4b83,0xf2c7ff),(p,n)=>{this.npcNearby=true});
+    this.physics.add.overlap(this.player,this.npc= this.actor(620,300,0x6a4b83,0xf2c7ff,'npc'),(p,n)=>{this.npcNearby=true});
     // Optional side-path cache: a small reward for exploring away from the main route.
     this.cache=this.add.container(235,690,[this.add.rectangle(0,7,38,25,0x704526).setStrokeStyle(2,0xd5a45e),this.add.rectangle(0,-8,40,13,0x9a6a37).setStrokeStyle(2,0xe6bd78),this.add.circle(0,5,3,0xf5d36c)]).setDepth(5);
     this.cachePrompt=this.add.text(235,650,'',{fontSize:12,color:'#ffe6a5',backgroundColor:'#241a13',padding:5}).setOrigin(.5).setDepth(40);if(this.cacheOpened){this.cache.list[1].setFillStyle(0x45352b);this.cache.list[2].setVisible(false)}
@@ -129,7 +129,33 @@ class Game extends Phaser.Scene{
       this.add.rectangle(x,y-22,26,8,0x9c8968).setDepth(3);
     });
   }
-  actor(x,y,color,detail){const shadow=this.add.ellipse(0,15,34,13,0x050914,.45);const torso=this.add.rectangle(0,0,20,25,color).setStrokeStyle(2,0x0b1020);const head=this.add.circle(0,-18,10,detail).setStrokeStyle(2,0x11182a);const c=this.add.container(x,y,[shadow,torso,head]);c.head=head;c.torso=torso;c.shadow=shadow;c.setTint=(tint)=>{torso.setFillStyle(tint);head.setFillStyle(tint)};c.clearTint=()=>{torso.setFillStyle(color);head.setFillStyle(detail)};this.physics.add.existing(c);c.body.setSize(22,28);c.body.setCollideWorldBounds(true);this.tweens.add({targets:head,y:-20,duration:520,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});this.tweens.add({targets:shadow,scaleX:.88,duration:520,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});return c}
+  ensurePixelTextures(){
+    if(this.textures.exists('pixel-hero'))return;
+    const make=(key,kind)=>{
+      const g=this.make.graphics({x:0,y:0,add:false});
+      const px=(x,y,w,h,col)=>{g.fillStyle(col,1);g.fillRect(x,y,w,h)};
+      const line=(x,y,w,h,col)=>{px(x,y,w,h,col)};
+      // 24x32 hand-built pixel sprites: crisp silhouette, layered clothing and highlights.
+      if(kind==='hero'){
+        px(7,1,10,5,0xe7e9f4);px(5,4,14,4,0xc9d5ed);px(4,7,4,4,0x9caed0);px(16,7,4,4,0x9caed0);
+        px(7,8,10,7,0xf0c7ad);px(6,9,3,5,0x28334b);px(15,9,3,5,0x28334b);px(10,11,2,2,0x9be8ff);px(15,11,2,2,0x9be8ff);
+        px(5,15,14,3,0x20283e);px(3,18,18,8,0x273b74);px(1,19,5,10,0x18223d);px(18,18,5,11,0x18223d);
+        px(7,18,10,9,0x405b91);px(9,18,6,8,0xb7d7f0);px(7,26,5,5,0x20243a);px(14,26,5,5,0x20243a);
+        px(6,30,7,2,0x9ba9c6);px(13,30,7,2,0x9ba9c6);px(20,15,2,12,0x9fc8e8);px(21,12,1,4,0xe9f7ff);
+        px(2,22,3,3,0x8c344d);px(18,23,4,3,0x8c344d);
+      }else if(kind==='npc'){
+        px(7,3,10,5,0x55446d);px(5,7,14,8,0x2d2443);px(8,9,8,6,0xe6c6ad);px(10,11,2,2,0xc9e7ff);
+        px(4,15,16,13,0x66517f);px(2,18,20,8,0x403253);px(7,27,5,4,0x29263a);px(13,27,5,4,0x29263a);px(5,19,3,5,0xc3a5e8);
+      }else{
+        px(7,3,10,6,0x353c4e);px(5,8,14,8,0x7d8799);px(8,9,8,7,0xd3d9e3);px(9,11,2,2,0xff667f);px(14,11,2,2,0xff667f);
+        px(4,16,16,11,0x4c3445);px(2,18,4,8,0x30374b);px(18,18,4,8,0x30374b);px(7,26,5,5,0x292b3a);px(14,26,5,5,0x292b3a);
+        px(6,18,12,3,0x9b4055);px(10,16,4,10,0x9ea8b8);px(21,14,2,11,0xadb8ca);
+      }
+      g.generateTexture(key,24,32);g.destroy();
+    };
+    make('pixel-hero','hero');make('pixel-npc','npc');make('pixel-enemy','enemy');
+  }
+  actor(x,y,color,detail,role='enemy'){this.ensurePixelTextures();const shadow=this.add.ellipse(0,15,34,13,0x050914,.48);const torso=this.add.rectangle(0,0,20,25,color).setStrokeStyle(2,0x0b1020).setVisible(false);const head=this.add.circle(0,-18,10,detail).setStrokeStyle(2,0x11182a).setVisible(false);const sprite=this.add.image(0,-3,role==='hero'?'pixel-hero':role==='npc'?'pixel-npc':'pixel-enemy').setOrigin(.5,.5).setScale(1.45).setRoundPixels(true);const c=this.add.container(x,y,[shadow,sprite,torso,head]);c.head=head;c.torso=torso;c.shadow=shadow;c.sprite=sprite;c.setTint=(tint)=>{sprite.setTint(tint)};c.clearTint=()=>{sprite.clearTint()};this.physics.add.existing(c);c.body.setSize(22,28);c.body.setCollideWorldBounds(true);this.tweens.add({targets:sprite,y:-5,duration:520,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});this.tweens.add({targets:shadow,scaleX:.88,duration:520,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});return c}
   spawn(x,y,hp,boss,type='stalker'){const palette={stalker:[0x41434d,0xd9e1eb],brute:[0x59402f,0xffb36b],wraith:[0x263e58,0x77dfff],hexer:[0x49305f,0xd5a2ff],boss:[0x421d50,0xff7a9c]};const colors=palette[type]||palette.stalker;let e=this.actor(x,y,colors[0],colors[1]);e.hp=hp;e.maxHp=hp;e.isBoss=boss;e.enemyType=type;e.attackPulse=0;const wide=boss?48:30;e.hpBack=this.add.rectangle(0,boss?-48:-39,wide,5,0x170e1b).setStrokeStyle(1,0xaaa0b9);e.hpFill=this.add.rectangle(-wide/2, boss?-48:-39,wide,3,0xe66b78).setOrigin(0,0.5);e.add([e.hpBack,e.hpFill]);if(type==='brute'){e.add(this.add.triangle(-12,-27,0,10,8,0,16,10,0xffb36b));e.add(this.add.triangle(12,-27,0,10,8,0,16,10,0xffb36b))}else if(type==='wraith'){e.add(this.add.circle(0,2,15,0x6fdcff,.18));e.setAlpha(.88)}else if(type==='hexer'){e.add(this.add.triangle(0,-29,-12,16,0,0,12,16,0xb88be8));e.add(this.add.circle(0,-18,3,0xffffff))}else if(boss){e.add(this.add.circle(0,-18,17,0xff547f,.18).setStrokeStyle(2,0xff9ab3))}if(type==='wraith')this.tweens.add({targets:e,alpha:.62,duration:700,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});else if(boss)this.tweens.add({targets:e,scaleX:1.07,scaleY:1.07,duration:850,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});else if(type==='brute')this.tweens.add({targets:e.torso,scaleX:1.08,duration:900,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});this.enemies.add(e);return e}
   updateEnemyBar(e){if(!e?.active||!e.hpFill)return;const w=e.isBoss?48:30;e.hpFill.width=w*Phaser.Math.Clamp(e.hp/e.maxHp,0,1);e.hpFill.fillColor=e.hp/e.maxHp<.3?0xff3d4f:0xe66b78}
   fireHexer(e){const dx=this.player.x-e.x,dy=this.player.y-e.y,len=Math.max(1,Math.hypot(dx,dy));const p=this.add.circle(e.x,e.y,7,0xc58cff).setStrokeStyle(2,0xf0dcff);this.physics.add.existing(p);p.body.setAllowGravity(false);p.body.setVelocity(dx/len*190,dy/len*190);p.body.setCircle(7);p.life=2100;this.enemyProjectiles.add(p);}
