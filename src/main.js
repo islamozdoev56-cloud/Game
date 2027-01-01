@@ -69,7 +69,7 @@ class Game extends Phaser.Scene{
     const release=p=>{if(p.id===this.joy.id){this.joy.active=false;this.joy.x=this.joy.y=0;this.jk.setPosition(78,H-92)}};
     this.input.on('pointerup',release);this.input.on('pointerupoutside',release);
     this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,ESC');
-    this.hud=this.add.text(14,14,'',{fontSize:16,color:'#fff',stroke:'#07101e',strokeThickness:4}).setScrollFactor(0).setDepth(30);
+    this.hud=this.add.text(14,12,'',{fontSize:14,color:'#fff',stroke:'#07101e',strokeThickness:4, lineSpacing:3, wordWrap:{width:245}}).setScrollFactor(0).setDepth(30);
     this.notice=this.add.text(W/2,H-160,'',{fontSize:14,color:'#fff2bf',align:'center',wordWrap:{width:360},stroke:'#151022',strokeThickness:4}).setScrollFactor(0).setOrigin(.5).setDepth(30);
     this.bossLabel=this.add.text(W/2,65,'СТРАЖ ПЕПЛА',{fontSize:15,color:'#f4d8ff'}).setOrigin(.5).setScrollFactor(0).setDepth(30).setVisible(false);
     this.hudUpdate();this.hint('Найди осколки света и доберись до Стража Пепла.');
@@ -86,7 +86,7 @@ class Game extends Phaser.Scene{
   fireHexer(e){const dx=this.player.x-e.x,dy=this.player.y-e.y,len=Math.max(1,Math.hypot(dx,dy));const p=this.add.circle(e.x,e.y,7,0xc58cff).setStrokeStyle(2,0xf0dcff);this.physics.add.existing(p);p.body.setAllowGravity(false);p.body.setVelocity(dx/len*190,dy/len*190);p.body.setCircle(7);p.life=2100;this.enemyProjectiles.add(p);}
   setJoy(p){let dx=p.x-78,dy=p.y-(H-92),len=Math.min(34,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);this.joy.x=Math.cos(a)*len/34;this.joy.y=Math.sin(a)*len/34;this.jk.setPosition(78+this.joy.x*28,H-92+this.joy.y*28)}
   hint(t){this.notice.setText(t);this.noticeTime=3400}
-  hudUpdate(){this.hud.setText('❤ '+this.hp+'/100   Ур. '+this.level+'   ✦ '+this.coins+'\\nЗадание: победить врагов '+Math.min(this.kills,3)+'/3')}
+  hudUpdate(){this.hud.setText('❤ '+this.hp+'/100   Ур. '+this.level+'\\n✦ '+this.coins+' мон.   Враги: '+Math.min(this.kills,3)+'/3')}
   save(){try{localStorage.setItem(SAVE,JSON.stringify({version:1,hp:this.hp,coins:this.coins,collectedShards:this.collectedShards,level:this.level,xp:this.xp,attackPower:this.attackPower,kills:this.kills,weaponIndex:this.weaponIndex,armorIndex:this.armorIndex,weaponOwned:this.weaponOwned,armorOwned:this.armorOwned,questClaimed:this.questClaimed,updatedAt:Date.now()}))}catch{this.hint('Не удалось сохранить прогресс: память браузера недоступна.')}}
   defeatEnemy(e){if(!e?.active)return;const boss=e.isBoss;e.destroy();this.kills++;if(this.kills>=3&&!this.questClaimed){this.questClaimed=true;this.coins+=15;this.hint('Задание выполнено: зачистка руин. Награда: 15 монет!')}this.gainXp(boss?100:25);if(boss)this.end(true)}
   attack(){if(this.attackCD>0||this.ended||this.pausedGame)return;this.attackCD=350;this.tweens.add({targets:this.player,angle:this.player.angle+12,duration:75,yoyo:true,ease:'Quad.easeOut'});this.enemies.getChildren().slice().forEach(e=>{if(e.active&&Phaser.Math.Distance.Between(this.player.x,this.player.y,e.x,e.y)<76){e.hp-=this.attackPower+(this.weaponIndex*8);this.updateEnemyBar(e);const dmg=this.add.text(e.x,e.y-48,'-'+(this.attackPower+this.weaponIndex*8),{fontSize:14,color:'#fff1d2',stroke:'#27152a',strokeThickness:3}).setOrigin(.5);this.tweens.add({targets:dmg,y:dmg.y-24,alpha:0,duration:450,onComplete:()=>dmg.destroy()});e.setTint(0xffffff);this.time.delayedCall(100,()=>e.active&&e.clearTint());if(e.hp<=0)this.defeatEnemy(e)}})}
