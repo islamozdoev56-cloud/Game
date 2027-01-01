@@ -92,6 +92,12 @@ class Game extends Phaser.Scene{
     this.cache.on('pointerdown',()=>this.openCache());
     this.cachePrompt=this.add.text(235,650,'',{fontSize:12,color:'#ffe6a5',backgroundColor:'#241a13',padding:5}).setOrigin(.5).setDepth(40);if(this.cacheOpened){this.cache.list[1].setFillStyle(0x45352b);this.cache.list[2].setVisible(false)}
     this.npc.body.setImmovable(true);this.physics.add.collider(this.player,this.npc);this.npcTalkKey=this.input.keyboard.addKey('E');this.interactPressed=false;this.input.keyboard.on('keydown-E',()=>{this.interactPressed=true});
+    // Dedicated touch interaction button for NPCs, runes, and treasure on phones.
+    this.interactButton=this.add.container(W-70,H-180).setScrollFactor(0).setDepth(22);
+    const interactCircle=this.add.circle(0,0,27,0x80622c,.96).setStrokeStyle(3,0xffdf9a).setInteractive();
+    this.interactButton.add([interactCircle,this.add.text(0,0,'E',{fontSize:22,color:'#fff3d4',fontStyle:'bold'}).setOrigin(.5)]);
+    interactCircle.on('pointerdown',()=>{this.interactPressed=true});
+
     this.joy={active:false,id:null,x:0,y:0};
     this.jb=this.add.circle(78,H-92,48,0x10182c,.65).setStrokeStyle(2,0xb6d5ef,.7).setScrollFactor(0).setDepth(20);
     this.jk=this.add.circle(78,H-92,21,0x91b6d6,.8).setScrollFactor(0).setDepth(21);
