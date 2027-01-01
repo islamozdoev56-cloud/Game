@@ -497,3 +497,18 @@ test('player attack and light burst both damage the ash guardian', async ({ page
   expect(result.afterAttack).toBeLessThan(result.before);
   expect(result.afterSkill).toBeLessThan(result.afterAttack);
 });
+
+test('isometric preview renders a diamond world and supports keyboard movement', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startIsoPreview());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.game.scene.isActive('iso'))).toBe(true);
+  const before = await page.evaluate(() => ({x:window.__ECHO_TEST__.isoScene().wx,y:window.__ECHO_TEST__.isoScene().wy}));
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(500);
+  await page.keyboard.up('ArrowRight');
+  const after = await page.evaluate(() => ({x:window.__ECHO_TEST__.isoScene().wx,y:window.__ECHO_TEST__.isoScene().wy}));
+  expect(after.x).toBeGreaterThan(before.x);
+  expect(Math.abs(after.y-before.y)).toBeLessThan(0.1);
+  expect(await page.evaluate(() => window.__ECHO_TEST__.isoScene().blocks.length)).toBeGreaterThan(10);
+});
