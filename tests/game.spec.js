@@ -435,3 +435,19 @@ test('mobile action button activates the three rune seals in sequence', async ({
   }
   expect(await page.evaluate(() => window.__ECHO_TEST__.scene().secretDoor.active)).toBe(false);
 });
+
+
+test('mobile action control highlights only when an interaction is in range', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  await page.waitForTimeout(100);
+  const idleAlpha = await page.evaluate(() => window.__ECHO_TEST__.scene().interactButton.alpha);
+  await page.evaluate(() => window.__ECHO_TEST__.movePlayer(235,690));
+  await page.waitForTimeout(100);
+  const nearAlpha = await page.evaluate(() => window.__ECHO_TEST__.scene().interactButton.alpha);
+  expect(idleAlpha).toBeLessThan(0.5);
+  expect(nearAlpha).toBe(1);
+});
