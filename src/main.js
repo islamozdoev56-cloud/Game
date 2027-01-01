@@ -64,8 +64,8 @@ class Game extends Phaser.Scene{
     this.bossLabel=this.add.text(W/2,65,'СТРАЖ ПЕПЛА',{fontSize:15,color:'#f4d8ff'}).setOrigin(.5).setScrollFactor(0).setDepth(30).setVisible(false);
     this.hudUpdate();this.hint('Найди осколки света и доберись до Стража Пепла.');
     this.input.keyboard.on('keydown-SPACE',()=>this.attack());
-    this.input.keyboard.on('keydown-ESC',()=>this.scene.isPaused()?this.scene.resume():this.scene.pause());
-    this.add.text(W-18,18,'Ⅱ',{fontSize:22,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.scene.isPaused()?this.scene.resume():this.scene.pause());
+    this.pausedGame=false;this.pauseUi=null;this.input.keyboard.on('keydown-ESC',()=>this.pausedGame?this.resumeGame():this.pauseGame());
+    this.add.text(W-18,18,'Ⅱ',{fontSize:22,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.pausedGame?this.resumeGame():this.pauseGame());
   }
   actor(x,y,color,detail){let c=this.add.container(x,y,[this.add.ellipse(0,15,34,13,0x050914,.45),this.add.rectangle(0,0,20,25,color).setStrokeStyle(2,0x0b1020),this.add.circle(0,-18,10,detail).setStrokeStyle(2,0x11182a)]);this.physics.add.existing(c);c.body.setSize(22,28);c.body.setCollideWorldBounds(true);return c}
   spawn(x,y,hp,boss){let e=this.actor(x,y,boss?0x421d50:0x41434d,boss?0xff7a9c:0xd9e1eb);e.hp=hp;e.maxHp=hp;e.isBoss=boss;this.enemies.add(e);return e}
@@ -77,7 +77,14 @@ class Game extends Phaser.Scene{
   dash(){let v=this.move||new Phaser.Math.Vector2();if(v.lengthSq())this.player.body.setVelocity(v.x*440,v.y*440)}
   hitPlayer(e){if(this.invuln>0||!e.active)return;this.invuln=850;this.hp=Math.max(0,this.hp-(e.isBoss?18:8));this.player.setTint(0xff7777);this.time.delayedCall(180,()=>this.player.active&&this.player.clearTint());this.hudUpdate();this.save();if(!this.hp)this.end(false)}
   end(win){this.scene.pause();let box=this.add.rectangle(W/2,H/2,360,220,0x0b1024,.97).setScrollFactor(0).setDepth(60).setStrokeStyle(2,0x9b7cff);this.add.text(W/2,H/2-55,win?'ПОБЕДА':'ПОРАЖЕНИЕ',{fontSize:30,color:'#f0d7ff'}).setOrigin(.5).setScrollFactor(0).setDepth(61);this.add.text(W/2,H/2,'Страж Пепла '+(win?'повержен.':'оказался сильнее.'),{fontSize:15,color:'#d8e5f4'}).setOrigin(.5).setScrollFactor(0).setDepth(61);this.add.text(W/2,H/2+65,'НАЧАТЬ ЗАНОВО',{fontSize:17,color:'#fff',backgroundColor:'#5831a5',padding:12}).setOrigin(.5).setScrollFactor(0).setDepth(62).setInteractive().on('pointerdown',()=>{localStorage.removeItem(SAVE);this.scene.stop();this.scene.start('menu')})}
-  update(t,dt){if(this.scene.isPaused())return;this.attackCD=Math.max(0,this.attackCD-dt);this.invuln=Math.max(0,this.invuln-dt);if(this.noticeTime>0&&(this.noticeTime-=dt)<=0)this.notice.setText('');
+  pauseGame(){if(this.pausedGame)return;this.pausedGame=true;this.pauseUi=this.add.container(0,0).setScrollFactor(0).setDepth(100);
+    const bg=this.add.rectangle(W/2,H/2,W,H,0x050817,.88);
+    const title=this.add.text(W/2,H/2-55,'ПАУЗА',{fontSize:32,color:'#f0eaff'}).setOrigin(.5);
+    const btn=this.add.text(W/2,H/2+25,'ПРОДОЛЖИТЬ',{fontSize:19,color:'#fff',backgroundColor:'#5937a0',padding:16}).setOrigin(.5).setInteractive();
+    btn.on('pointerdown',()=>this.resumeGame());this.pauseUi.add([bg,title,btn]);
+  }
+  resumeGame(){if(!this.pausedGame)return;this.pausedGame=false;if(this.pauseUi){this.pauseUi.destroy(true);this.pauseUi=null}}
+  update(t,dt){if(this.pausedGame)return;this.attackCD=Math.max(0,this.attackCD-dt);this.invuln=Math.max(0,this.invuln-dt);if(this.noticeTime>0&&(this.noticeTime-=dt)<=0)this.notice.setText('');
     let k=this.keys,x=(k.A.isDown||k.LEFT.isDown?-1:0)+(k.D.isDown||k.RIGHT.isDown?1:0),y=(k.W.isDown||k.UP.isDown?-1:0)+(k.S.isDown||k.DOWN.isDown?1:0);if(this.joy.active){x=this.joy.x;y=this.joy.y}
     this.move=new Phaser.Math.Vector2(x,y).normalize();this.player.body.setVelocity(this.move.x*170,this.move.y*170);
     this.enemies.getChildren().forEach(e=>{if(!e.active)return;let d=Phaser.Math.Distance.Between(e.x,e.y,this.player.x,this.player.y);if(d<210){let a=Math.atan2(this.player.y-e.y,this.player.x-e.x);e.body.setVelocity(Math.cos(a)*(e.isBoss?65:48),Math.sin(a)*(e.isBoss?65:48))}else e.body.setVelocity(0,0)});
