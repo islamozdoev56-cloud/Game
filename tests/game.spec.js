@@ -417,3 +417,21 @@ test('mobile interaction button opens nearby treasure without a keyboard', async
   await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().cacheOpened)).toBe(true);
   expect(await page.evaluate(() => window.__ECHO_TEST__.scene().coins)).toBe(20);
 });
+
+
+test('mobile action button activates the three rune seals in sequence', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  for (const [index, x] of [[0,145],[1,270],[2,395]]) {
+    await page.evaluate(({x}) => {
+      const s = window.__ECHO_TEST__.scene();
+      window.__ECHO_TEST__.movePlayer(x,900);
+      s.interactButton.list[0].emit('pointerdown');
+    }, {x});
+    await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().puzzleStep)).toBe(index+1);
+  }
+  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().secretDoor.active)).toBe(false);
+});
