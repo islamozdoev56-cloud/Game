@@ -170,12 +170,16 @@ test('attacks, dash, and player-position save survive a reload', async ({ page }
   expect(dashVelocity).toBeGreaterThan(300);
 
   await page.evaluate(() => window.__ECHO_TEST__.scene().save());
+  const savedPosition = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('echo-last-light-save'));
+    return { x: saved.playerX, y: saved.playerY };
+  });
   await page.reload();
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
   await page.evaluate(() => window.__ECHO_TEST__.startGame());
   await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
   const position = await page.evaluate(() => window.__ECHO_TEST__.state().player);
-  expect(Math.abs(position.x - 300)).toBeLessThan(2);
-  expect(Math.abs(position.y - 300)).toBeLessThan(2);
+  expect(Math.abs(position.x - savedPosition.x)).toBeLessThan(2);
+  expect(Math.abs(position.y - savedPosition.y)).toBeLessThan(2);
 });
 
