@@ -249,7 +249,7 @@ test('eastern watch-crypt branch requires its guardian and saves the relic rewar
     window.__ECHO_TEST__.movePlayer(805, 790);
   });
   await page.keyboard.press('e');
-  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().notice.text)).toContain('сначала одолей');
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().notice.text)).toContain('Сначала одолей');
 
   await page.evaluate(() => {
     const s = window.__ECHO_TEST__.scene();
