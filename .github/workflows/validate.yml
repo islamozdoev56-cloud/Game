@@ -27,3 +27,9 @@ jobs:
           test -s index.html
           test -s src/main.js
           test -s src/style.css
+      - name: Install browser test runner
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Run real-browser gameplay smoke tests
+        run: npx playwright test
