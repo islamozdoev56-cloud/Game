@@ -512,3 +512,22 @@ test('isometric preview renders a diamond world and supports keyboard movement',
   expect(Math.abs(after.y-before.y)).toBeLessThan(0.1);
   expect(await page.evaluate(() => window.__ECHO_TEST__.isoScene().blocks.length)).toBeGreaterThan(10);
 });
+
+test('isometric combat damages a nearby slime and records the kill', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startIsoPreview());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.game.scene.isActive('iso'))).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.isoScene();
+    const e = s.enemies.find(x => x.alive);
+    e.x = s.wx + 1.1; e.y = s.wy;
+    const before = e.hp;
+    s.attack(); const afterFirst = e.hp;
+    s.attackCooldown = 0; s.attack();
+    return { before, afterFirst, alive: e.alive, kills: s.kills };
+  });
+  expect(result.afterFirst).toBeLessThan(result.before);
+  expect(result.alive).toBe(false);
+  expect(result.kills).toBe(1);
+});
