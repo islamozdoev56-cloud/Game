@@ -380,3 +380,24 @@ test('treasure containers open by tapping them directly', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().notice.text)).toContain('Сначала открой скрытый проход');
   expect(await page.evaluate(() => window.__ECHO_TEST__.scene().vaultOpened)).toBe(false);
 });
+
+
+test('expanded world map keeps the player and distant boss inside the map frame', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const marker = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    window.__ECHO_TEST__.movePlayer(1300, 1890);
+    s.toggleMap();
+    const arcs = s.mapUi.list.filter(o => o.type === 'Arc');
+    const player = arcs[arcs.length - 1];
+    return { x: player.x, y: player.y, count: arcs.length };
+  });
+  expect(marker.count).toBeGreaterThanOrEqual(10);
+  expect(marker.x).toBeGreaterThanOrEqual(125);
+  expect(marker.x).toBeLessThanOrEqual(355);
+  expect(marker.y).toBeGreaterThanOrEqual(220);
+  expect(marker.y).toBeLessThanOrEqual(527);
+});
