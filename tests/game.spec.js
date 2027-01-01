@@ -268,3 +268,46 @@ test('eastern watch-crypt branch requires its guardian and saves the relic rewar
   expect(saved.guardian).toBe(true);
   expect(saved.relic).toBe(true);
 });
+
+
+test('three-seal puzzle opens the hidden passage and saves its vault reward', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  await page.evaluate(() => window.__ECHO_TEST__.movePlayer(395, 900));
+  await page.keyboard.press('e');
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().notice.text)).toContain('Порядок нарушен');
+  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().puzzleStep)).toBe(0);
+
+  for (const [x, y] of [[145, 900], [270, 900], [395, 900]]) {
+    await page.evaluate(([px, py]) => window.__ECHO_TEST__.movePlayer(px, py), [x, y]);
+    await page.keyboard.press('e');
+    await page.waitForTimeout(100);
+  }
+  const opened = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    return { step: s.puzzleStep, doorActive: s.secretDoor.active };
+  });
+  expect(opened.step).toBe(3);
+  expect(opened.doorActive).toBe(false);
+
+  await page.evaluate(() => window.__ECHO_TEST__.movePlayer(270, 1120));
+  await page.keyboard.press('e');
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().vaultOpened)).toBe(true);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('echo-last-light-save')));
+  expect(saved.vaultOpened).toBe(true);
+  expect(saved.puzzleStep).toBe(3);
+  expect(saved.coins).toBe(45);
+
+  await page.reload();
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const restored = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    return { step: s.puzzleStep, vault: s.vaultOpened, door: s.secretDoor.active };
+  });
+  expect(restored).toEqual({ step: 3, vault: true, door: false });
+});
