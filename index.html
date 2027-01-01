@@ -17,12 +17,26 @@
       }
       function load(url, fallbacks) {
         const s = document.createElement('script');
+        let settled = false;
+        const timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          s.remove();
+          if (fallbacks.length) load(fallbacks.shift(), fallbacks);
+          else fail('Игровой движок не ответил вовремя. Проверь интернет или попробуй открыть игру ещё раз.');
+        }, 9000);
         s.src = url;
         s.onload = function () {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
           if (!window.Phaser) { if (fallbacks.length) load(fallbacks.shift(), fallbacks); else fail('Файл движка загрузился, но Phaser не найден ни в одном источнике.'); return; }
-          import('./src/main.js?v=4').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
+          import('./src/main.js?v=5').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
         };
         s.onerror = function () {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
           if (fallbacks.length) load(fallbacks.shift(), fallbacks);
           else fail('Не удалось загрузить игровой движок ни с одного сервера. Проверь интернет или блокировщик контента.');
         };
