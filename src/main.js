@@ -11,8 +11,14 @@ class Menu extends Phaser.Scene{
     this.add.text(W/2,205,'☾',{fontSize:100,color:'#dceaff'}).setOrigin(.5);
     this.add.text(W/2,370,'ЭХО ПОСЛЕДНЕГО\nСВЕТА',{fontFamily:'Georgia',fontSize:34,color:'#f0eaff',align:'center',stroke:'#5b38a1',strokeThickness:3}).setOrigin(.5);
     this.add.text(W/2,470,'ВЕЛИКАЯ НОЧЬ ЗАБРАЛА СОЛНЦЕ.\nТЕБЕ ПРЕДСТОИТ НАЙТИ ПРАВДУ.',{fontSize:13,color:'#aabbd8',align:'center',lineSpacing:8}).setOrigin(.5);
-    const b=this.add.text(W/2,600,'НАЧАТЬ ПУТЕШЕСТВИЕ',{fontSize:18,color:'#fff',backgroundColor:'#5937a0',padding:16}).setOrigin(.5).setInteractive();
-    b.on('pointerdown',()=>this.scene.start('intro'));
+    let saved=false;
+    try{const data=JSON.parse(localStorage.getItem(SAVE)||'null');saved=!!(data&&data.version===1)}catch{}
+    if(saved){
+      const cont=this.add.text(W/2,570,'ПРОДОЛЖИТЬ',{fontSize:18,color:'#fff',backgroundColor:'#5937a0',padding:15}).setOrigin(.5).setInteractive();
+      cont.on('pointerdown',()=>this.scene.start('game'));
+    }
+    const b=this.add.text(W/2,saved?650:600,saved?'НОВАЯ ИГРА':'НАЧАТЬ ПУТЕШЕСТВИЕ',{fontSize:18,color:'#fff',backgroundColor:'#5937a0',padding:16}).setOrigin(.5).setInteractive();
+    b.on('pointerdown',()=>{localStorage.removeItem(SAVE);this.scene.start('intro')});
   }
 }
 class Intro extends Phaser.Scene{
@@ -41,11 +47,11 @@ class Game extends Phaser.Scene{
     this.boss=this.spawn(480,1190,130,true);
     this.physics.add.collider(this.enemies,this.obstacles);
     this.physics.add.overlap(this.player,this.enemies,(p,e)=>this.hitPlayer(e));
+    this.coins=0;this.hp=100;this.collectedShards=[];this.attackCD=0;this.invuln=0;this.dashCD=0;this.noticeTime=0;this.ended=false;
+    try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.version===1){this.hp=Phaser.Math.Clamp(Number(s.hp)||100,1,100);this.coins=Math.max(0,Math.floor(Number(s.coins)||0));this.collectedShards=Array.isArray(s.collectedShards)?s.collectedShards.filter(n=>Number.isInteger(n)&&n>=0&&n<4):[]}}catch{localStorage.removeItem(SAVE)}
     this.shards=this.physics.add.staticGroup();
-    [[340,500],[700,720],[300,980],[670,1130]].forEach(([x,y])=>{let s=this.add.star(x,y,4,7,14,0x70eaff).setStrokeStyle(2,0xd7fbff);this.physics.add.existing(s,true);this.shards.add(s)});
-    this.coins=0;this.hp=100;this.attackCD=0;this.invuln=0;this.dashCD=0;this.noticeTime=0;this.ended=false;
-    try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.version===1){this.hp=Phaser.Math.Clamp(Number(s.hp)||100,1,100);this.coins=Math.max(0,Math.floor(Number(s.coins)||0))}}catch{localStorage.removeItem(SAVE)}
-    this.physics.add.overlap(this.player,this.shards,(p,s)=>{s.destroy();this.coins++;this.hudUpdate();this.save()});
+    [[340,500],[700,720],[300,980],[670,1130]].forEach(([x,y],id)=>{if(this.collectedShards.includes(id))return;let s=this.add.star(x,y,4,7,14,0x70eaff).setStrokeStyle(2,0xd7fbff);s.shardId=id;this.physics.add.existing(s,true);this.shards.add(s)});
+    this.physics.add.overlap(this.player,this.shards,(p,s)=>{this.collectedShards.push(s.shardId);s.destroy();this.coins++;this.hudUpdate();this.save()});
     this.physics.add.overlap(this.player,this.npc= this.actor(620,300,0x6a4b83,0xf2c7ff),(p,n)=>{if(!this.npcSeen){this.npcSeen=true;this.hint('Странник: «Осколок света ведёт тебя к руинам. Не доверяй голосу из-под земли.»')}});
     this.npc.body.setImmovable(true);this.physics.add.collider(this.player,this.npc);
     this.joy={active:false,id:null,x:0,y:0};
@@ -73,7 +79,7 @@ class Game extends Phaser.Scene{
   setJoy(p){let dx=p.x-78,dy=p.y-(H-92),len=Math.min(34,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);this.joy.x=Math.cos(a)*len/34;this.joy.y=Math.sin(a)*len/34;this.jk.setPosition(78+this.joy.x*28,H-92+this.joy.y*28)}
   hint(t){this.notice.setText(t);this.noticeTime=3400}
   hudUpdate(){this.hud.setText('❤ '+this.hp+'/100     ✦ '+this.coins)}
-  save(){try{localStorage.setItem(SAVE,JSON.stringify({version:1,hp:this.hp,coins:this.coins,updatedAt:Date.now()}))}catch{this.hint('Не удалось сохранить прогресс: память браузера недоступна.')}}
+  save(){try{localStorage.setItem(SAVE,JSON.stringify({version:1,hp:this.hp,coins:this.coins,collectedShards:this.collectedShards,updatedAt:Date.now()}))}catch{this.hint('Не удалось сохранить прогресс: память браузера недоступна.')}}
   attack(){if(this.attackCD>0)return;this.attackCD=350;this.enemies.getChildren().slice().forEach(e=>{if(e.active&&Phaser.Math.Distance.Between(this.player.x,this.player.y,e.x,e.y)<76){e.hp-=28;e.setTint(0xffffff);this.time.delayedCall(100,()=>e.active&&e.clearTint());if(e.hp<=0){let boss=e.isBoss;e.destroy();if(boss)this.end(true)}}})}
   dash(){if(this.ended||this.pausedGame||this.dashCD>0)return;let v=this.move||new Phaser.Math.Vector2();if(!v.lengthSq())v=new Phaser.Math.Vector2(0,-1);this.dashCD=900;this.dashingUntil=this.time.now+150;this.invuln=Math.max(this.invuln,260);this.player.body.setVelocity(v.x*440,v.y*440);this.time.delayedCall(150,()=>{if(this.player?.active&&this.time.now>=this.dashingUntil)this.player.body.setVelocity(0,0)})}
   hitPlayer(e){if(this.invuln>0||!e.active)return;this.invuln=850;this.hp=Math.max(0,this.hp-(e.isBoss?18:8));this.player.setTint(0xff7777);this.time.delayedCall(180,()=>this.player.active&&this.player.clearTint());this.hudUpdate();this.save();if(!this.hp)this.end(false)}
