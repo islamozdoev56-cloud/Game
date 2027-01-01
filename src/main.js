@@ -351,7 +351,52 @@ class IsoPreview extends Phaser.Scene{
     this.add.text(W-14,18,'← НАЗАД',{fontSize:13,color:'#fff',backgroundColor:'#26334f',padding:9}).setOrigin(1,0).setScrollFactor(0).setDepth(110).setInteractive().on('pointerdown',()=>this.scene.start('menu'));
     this.add.text(W/2,20,'ИЗОМЕТРИЧЕСКАЯ ПРОБА',{fontSize:13,color:'#e2edff',backgroundColor:'#142438',padding:7}).setOrigin(.5,0).setScrollFactor(0).setDepth(110);
     this.add.text(W/2,H-28,'WASD / стрелки · джойстик слева',{fontSize:11,color:'#d9e7fa',backgroundColor:'#142438',padding:5}).setOrigin(.5).setScrollFactor(0).setDepth(110);
+    this.hp=100;this.maxHp=100;this.kills=0;this.attackCooldown=0;this.hitFlash=0;this.combatTime=0;
+    this.enemies=[];this.fx=[];this.damageLabels=[];
+    this.spawnSlimes(7);
+    this.hpLabel=this.add.text(18,18,'ЗДОРОВЬЕ  100 / 100',{fontSize:13,color:'#fff',backgroundColor:'#172235',padding:{x:10,y:7}}).setScrollFactor(0).setDepth(120);
+    this.killLabel=this.add.text(18,52,'ПОБЕЖДЕНО: 0',{fontSize:12,color:'#d5e5f7',backgroundColor:'#172235',padding:{x:10,y:6}}).setScrollFactor(0).setDepth(120);
+    this.attackButton=this.add.circle(W-78,H-92,37,0x8d3c42,.92).setStrokeStyle(3,0xffc2a8).setScrollFactor(0).setDepth(120).setInteractive();
+    this.attackText=this.add.text(W-78,H-92,'УДАР',{fontSize:11,color:'#fff',fontStyle:'bold'}).setOrigin(.5).setScrollFactor(0).setDepth(121);
+    this.attackButton.on('pointerdown',()=>this.attack());
+    this.input.keyboard.on('keydown-SPACE',()=>this.attack());
     this.placeHero();
+  }
+  spawnSlimes(count){
+    const rng=new Phaser.Math.RandomDataGenerator(['echo-iso-slimes']);
+    for(let i=0;i<count;i++){
+      let x=Phaser.Math.Clamp(Phaser.Math.Between(2,21),2,21),y=Phaser.Math.Clamp(Phaser.Math.Between(2,21),2,21);
+      if(Math.hypot(x-this.wx,y-this.wy)<4){x=i%2?4:20;y=i%2?19:4}
+      if(this.blocks.some(b=>Math.hypot(b.x-x,b.y-y)<1.1)){x=3+(i*3)%17;y=4+(i*5)%16}
+      const p=this.project(x,y),lift=this.heights[x][y]*12;
+      const body=this.add.container(p.x,p.y-lift);
+      body.add(this.add.ellipse(0,8,35,11,0x050914,.5));
+      body.add(this.add.ellipse(0,-5,29,23,0x66c58b).setStrokeStyle(2,0xb4f2c2));
+      body.add(this.add.ellipse(-7,-11,8,5,0xa5f3c1,.75));
+      body.add(this.add.circle(-5,-5,2.4,0x142a2a));body.add(this.add.circle(6,-5,2.4,0x142a2a));
+      body.setDepth(p.y+70);
+      this.enemies.push({x,y,hp:40,maxHp:40,speed:.58,attackCd:0,body,alive:true,hit:0});
+    }
+  }
+  attack(){
+    if(this.attackCooldown>0)return;
+    this.attackCooldown=420;
+    this.hero.setScale(1.16,0.9);
+    this.tweens.add({targets:this.hero,scaleX:1,scaleY:1,duration:130,ease:'Back.Out'});
+    let hit=false;
+    for(const e of this.enemies){
+      if(!e.alive)continue;
+      const d=Math.hypot(e.x-this.wx,e.y-this.wy);
+      if(d<1.65){
+        e.hp-=25;e.hit=150;hit=true;
+        const p=this.project(e.x,e.y);
+        const label=this.add.text(p.x,p.y-45,'-25',{fontSize:17,color:'#ffe0a6',fontStyle:'bold',stroke:'#34221d',strokeThickness:3}).setOrigin(.5).setDepth(500);
+        this.damageLabels.push({obj:label,life:850});
+        for(let i=0;i<7;i++){const a=Math.random()*Math.PI*2,v=25+Math.random()*65;const dot=this.add.circle(p.x,p.y-12,2+Math.random()*3,0x9be9bd).setDepth(510);this.fx.push({obj:dot,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:420})}
+        if(e.hp<=0){e.alive=false;e.body.destroy();this.kills++;this.killLabel.setText('ПОБЕЖДЕНО: '+this.kills)}
+      }
+    }
+    if(hit)this.cameras.main.shake(90,.0025);
   }
   updateJoy(p){const dx=p.x-76,dy=p.y-(H-95),len=Math.max(1,Math.hypot(dx,dy)),m=Math.min(35,len);this.joy.x=dx/len*Math.min(1,len/18);this.joy.y=dy/len*Math.min(1,len/18);this.joyKnob.setPosition(76+dx/len*m,H-95+dy/len*m)}
   placeHero(){const p=this.project(this.wx,this.wy);const ix=Phaser.Math.Clamp(Math.floor(this.wx),0,this.mapSize-1),iy=Phaser.Math.Clamp(Math.floor(this.wy),0,this.mapSize-1);this.hero.setPosition(p.x,p.y-this.heights[ix][iy]*12-3);this.hero.setDepth(p.y+80)}
@@ -363,6 +408,27 @@ class IsoPreview extends Phaser.Scene{
       const blocked=this.blocks.some(b=>Math.hypot(b.x-nx,b.y-ny)<.72);
       if(!blocked&&Math.abs(this.heights[ix][iy]-this.heights[ox][oy])<=1){this.wx=nx;this.wy=ny;this.isoAnim+=dt*.012}
     }
+    this.attackCooldown=Math.max(0,this.attackCooldown-dt);
+    this.combatTime+=dt;
+    for(const e of this.enemies){
+      if(!e.alive)continue;
+      e.hit=Math.max(0,e.hit-dt);
+      const dx=this.wx-e.x,dy=this.wy-e.y,d=Math.hypot(dx,dy);
+      if(d>0.72&&d<8){const nx=e.x+dx/d*e.speed*dt/1000,ny=e.y+dy/d*e.speed*dt/1000;
+        const ix=Phaser.Math.Clamp(Math.floor(nx),0,this.mapSize-1),iy=Phaser.Math.Clamp(Math.floor(ny),0,this.mapSize-1);
+        if(!this.blocks.some(b=>Math.hypot(b.x-nx,b.y-ny)<.72)&&Math.abs(this.heights[ix][iy]-this.heights[Math.floor(e.x)][Math.floor(e.y)])<=1){e.x=nx;e.y=ny}
+      }
+      const p=this.project(e.x,e.y),ix=Phaser.Math.Clamp(Math.floor(e.x),0,this.mapSize-1),iy=Phaser.Math.Clamp(Math.floor(e.y),0,this.mapSize-1);
+      e.body.setPosition(p.x,p.y-this.heights[ix][iy]*12);
+      e.body.setDepth(p.y+70);
+      e.body.setScale(1+Math.sin(this.combatTime*5+e.x)*.06,1-Math.sin(this.combatTime*5+e.y)*.05);
+      e.body.setAlpha(e.hit>0?.68:1);
+    }
+    for(const fx of this.fx){fx.life-=dt;fx.obj.x+=fx.vx*dt/1000;fx.obj.y+=fx.vy*dt/1000;fx.obj.setAlpha(Math.max(0,fx.life/420))}
+    this.fx=this.fx.filter(fx=>{if(fx.life<=0){fx.obj.destroy();return false}return true});
+    for(const d of this.damageLabels){d.life-=dt;d.obj.y-=dt*.035;d.obj.setAlpha(Math.max(0,d.life/850))}
+    this.damageLabels=this.damageLabels.filter(d=>{if(d.life<=0){d.obj.destroy();return false}return true});
+    this.hpLabel.setText('ЗДОРОВЬЕ  '+this.hp+' / '+this.maxHp);
     this.placeHero();
   }
 }
