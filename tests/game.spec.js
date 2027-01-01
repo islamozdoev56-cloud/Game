@@ -339,3 +339,17 @@ test('vault chamber has solid side and rear walls and a full-width sealed entran
   expect(layout.walls).toBeGreaterThanOrEqual(3);
   expect(layout.worldWidth).toBe(960);
 });
+
+
+test('engine loader falls back when the primary CDN is unavailable', async ({ page }) => {
+  const primary = 'https://cdnjs.cloudflare.com/ajax/libs/phaser/3.90.0/phaser.min.js';
+  let primaryFailed = false;
+  await page.route(primary, route => {
+    primaryFailed = true;
+    return route.abort();
+  });
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 25000 });
+  expect(primaryFailed).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.__ECHO_TEST__)).toBe(true);
+});
