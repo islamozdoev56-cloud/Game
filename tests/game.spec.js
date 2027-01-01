@@ -353,3 +353,30 @@ test('engine loader falls back when the primary CDN is unavailable', async ({ pa
   expect(primaryFailed).toBe(true);
   await expect.poll(() => page.evaluate(() => !!window.__ECHO_TEST__)).toBe(true);
 });
+
+
+test('treasure containers open by tapping them directly', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  await page.evaluate(() => window.__ECHO_TEST__.scene().cache.emit('pointerdown'));
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().cacheOpened)).toBe(true);
+  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().coins)).toBe(20);
+
+  await page.evaluate(() => window.__ECHO_TEST__.scene().reliquary.emit('pointerdown'));
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().notice.text)).toContain('Сначала одолей');
+
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.guardian.hp = 1;
+    s.defeatEnemy(s.guardian);
+    s.reliquary.emit('pointerdown');
+  });
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().reliquaryOpened)).toBe(true);
+
+  await page.evaluate(() => window.__ECHO_TEST__.scene().vaultChest.emit('pointerdown'));
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().notice.text)).toContain('Сначала открой скрытый проход');
+  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().vaultOpened)).toBe(false);
+});
