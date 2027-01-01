@@ -354,7 +354,7 @@ class IsoPreview extends Phaser.Scene{
     this.placeHero();
   }
   updateJoy(p){const dx=p.x-76,dy=p.y-(H-95),len=Math.max(1,Math.hypot(dx,dy)),m=Math.min(35,len);this.joy.x=dx/len*Math.min(1,len/18);this.joy.y=dy/len*Math.min(1,len/18);this.joyKnob.setPosition(76+dx/len*m,H-95+dy/len*m)}
-  placeHero(){const p=this.project(this.wx,this.wy);this.hero.setPosition(p.x,p.y-this.heights[Math.floor(this.wx)]?.[Math.floor(this.wy)]*12-3||p.y-3);this.hero.setDepth(p.y+100)}
+  placeHero(){const p=this.project(this.wx,this.wy);const ix=Phaser.Math.Clamp(Math.floor(this.wx),0,this.mapSize-1),iy=Phaser.Math.Clamp(Math.floor(this.wy),0,this.mapSize-1);this.hero.setPosition(p.x,p.y-this.heights[ix][iy]*12-3);this.hero.setDepth(p.y+80)}
   update(t,dt){
     const k=this.keys;let dx=(k.D.isDown||k.RIGHT.isDown?1:0)-(k.A.isDown||k.LEFT.isDown?1:0),dy=(k.S.isDown||k.DOWN.isDown?1:0)-(k.W.isDown||k.UP.isDown?1:0);
     if(this.joy.active){dx=this.joy.x;dy=this.joy.y}
@@ -373,7 +373,7 @@ const game = new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,ba
 if (new URLSearchParams(location.search).has('test')) {
   window.__ECHO_TEST__ = {
     game,
-    startIsoPreview() { game.scene.start('iso'); },
+    startIsoPreview() { if (game.scene.isActive('menu')) game.scene.stop('menu'); if (game.scene.isActive('intro')) game.scene.stop('intro'); if (game.scene.isActive('game')) game.scene.stop('game'); game.scene.start('iso'); },
     startGame() {
       // Deterministic test entry: bypass menu/intro transitions and start gameplay directly.
       if (game.scene.isActive('menu')) game.scene.stop('menu');
