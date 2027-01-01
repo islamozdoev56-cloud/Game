@@ -155,10 +155,11 @@ test('attacks, dash, and player-position save survive a reload', async ({ page }
     enemy.setPosition(340, 300);
     enemy.body.reset(340, 300);
     enemy.hp = 60;
+    enemy.testMarker = true;
     s.attack();
   });
   await page.waitForTimeout(120);
-  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().enemies.getChildren().find(e => e.active && e.x === 340)?.hp)).toBeLessThan(60);
+  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().enemies.getChildren().find(e => e.testMarker)?.hp)).toBeLessThan(60);
 
   const dashVelocity = await page.evaluate(() => {
     const s = window.__ECHO_TEST__.scene();
