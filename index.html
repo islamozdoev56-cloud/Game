@@ -44,7 +44,9 @@
       }
       window.addEventListener('error', function (e) { console.error(e.error || e.message); if (!document.querySelector('canvas')) fail('Ошибка JavaScript: ' + (e.message || 'неизвестная ошибка')); });
       window.addEventListener('unhandledrejection', function (e) { console.error(e.reason); fail('Ошибка загрузки: ' + (e.reason && e.reason.message || e.reason)); });
-      load('https://cdnjs.cloudflare.com/ajax/libs/phaser/3.90.0/phaser.min.js', [
+      // Load the engine from this site first: mobile browsers and networks may block third-party CDNs.
+      load('./vendor/phaser.min.js', [
+        'https://cdnjs.cloudflare.com/ajax/libs/phaser/3.90.0/phaser.min.js',
         'https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js',
         'https://unpkg.com/phaser@3.90.0/dist/phaser.min.js',
         'https://fastly.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js'
