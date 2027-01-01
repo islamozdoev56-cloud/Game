@@ -1,0 +1,87 @@
+import Phaser from 'phaser';
+
+const W=480,H=800,SAVE='echo-last-light-save';
+class Menu extends Phaser.Scene{
+  constructor(){super('menu')}
+  create(){
+    this.add.rectangle(W/2,H/2,W,H,0x090d20);
+    for(let i=0;i<45;i++)this.add.circle(Phaser.Math.Between(10,W-10),Phaser.Math.Between(10,H-10),Phaser.Math.Between(1,3),0x9abfff,.35);
+    this.add.circle(W/2,220,112,0x25356b).setStrokeStyle(3,0x829be0);
+    this.add.text(W/2,205,'☾',{fontSize:100,color:'#dceaff'}).setOrigin(.5);
+    this.add.text(W/2,370,'ЭХО ПОСЛЕДНЕГО\nСВЕТА',{fontFamily:'Georgia',fontSize:34,color:'#f0eaff',align:'center',stroke:'#5b38a1',strokeThickness:3}).setOrigin(.5);
+    this.add.text(W/2,470,'ВЕЛИКАЯ НОЧЬ ЗАБРАЛА СОЛНЦЕ.\nТЕБЕ ПРЕДСТОИТ НАЙТИ ПРАВДУ.',{fontSize:13,color:'#aabbd8',align:'center',lineSpacing:8}).setOrigin(.5);
+    const b=this.add.text(W/2,600,'НАЧАТЬ ПУТЕШЕСТВИЕ',{fontSize:18,color:'#fff',backgroundColor:'#5937a0',padding:16}).setOrigin(.5).setInteractive();
+    b.on('pointerdown',()=>this.scene.start('intro'));
+  }
+}
+class Intro extends Phaser.Scene{
+  constructor(){super('intro')}
+  create(){
+    this.cameras.main.setBackgroundColor('#090d20');
+    this.add.text(W/2,220,'ПРОЛОГ · ЗАБЫТОЕ КОРОЛЕВСТВО',{fontSize:16,color:'#b99aff'}).setOrigin(.5);
+    this.add.text(W/2,390,'Семьдесят лет назад солнце исчезло.\nКоролевства пали, а люди стали забывать,\nкаким был настоящий рассвет.\n\nТы — обычный путник, нашедший осколок\nдревнего света среди руин. Он хранит\nчужие воспоминания… и зовёт на север.',{fontSize:18,color:'#e4e9f6',align:'center',lineSpacing:12,wordWrap:{width:390}}).setOrigin(.5);
+    const b=this.add.text(W/2,650,'ВПЕРЁД',{fontSize:20,color:'#fff',backgroundColor:'#5937a0',padding:16}).setOrigin(.5).setInteractive();
+    b.on('pointerdown',()=>this.scene.start('game'));
+  }
+}
+class Game extends Phaser.Scene{
+  constructor(){super('game')}
+  create(){
+    this.cameras.main.setBackgroundColor('#10182b');
+    this.physics.world.setBounds(0,0,960,1280);this.cameras.main.setBounds(0,0,960,1280);
+    this.add.rectangle(480,640,960,1280,0x182b2a);
+    for(let y=70;y<1280;y+=96)this.add.rectangle(480+Math.sin(y/180)*18,y,190,90,0x344044).setStrokeStyle(2,0x59645b,.5);
+    for(let i=0;i<110;i++){let x=Phaser.Math.Between(20,940),y=Phaser.Math.Between(20,1260);this.add.ellipse(x,y,Phaser.Math.Between(8,24),Phaser.Math.Between(6,17),i%3?0x34443d:0x4b5148).setAngle(Phaser.Math.Between(0,90))}
+    this.obstacles=this.physics.add.staticGroup();
+    [[90,180],[160,410],[820,260],[870,590],[110,800],[835,960],[160,1110],[790,1160]].forEach(([x,y])=>{let o=this.add.rectangle(x,y,38,42,0x57412f);this.physics.add.existing(o,true);this.obstacles.add(o);this.add.circle(x,y-24,36,0x174638).setStrokeStyle(3,0x2d7656)});
+    this.player=this.actor(480,170,0x273b74,0x8ddcff);this.physics.add.collider(this.player,this.obstacles);this.cameras.main.startFollow(this.player,true,.08,.08);
+    this.enemies=this.physics.add.group();
+    [[390,430],[570,570],[450,760],[620,900],[420,1030]].forEach((p,i)=>this.spawn(p[0],p[1],i===4?55:30,false));
+    this.boss=this.spawn(480,1190,130,true);
+    this.physics.add.collider(this.enemies,this.obstacles);
+    this.physics.add.overlap(this.player,this.enemies,(p,e)=>this.hitPlayer(e));
+    this.shards=this.physics.add.staticGroup();
+    [[340,500],[700,720],[300,980],[670,1130]].forEach(([x,y])=>{let s=this.add.star(x,y,4,7,14,0x70eaff).setStrokeStyle(2,0xd7fbff);this.physics.add.existing(s,true);this.shards.add(s)});
+    this.coins=0;this.hp=100;this.attackCD=0;this.invuln=0;this.noticeTime=0;
+    try{let s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s){this.hp=Phaser.Math.Clamp(s.hp||100,1,100);this.coins=s.coins||0}}catch{}
+    this.physics.add.overlap(this.player,this.shards,(p,s)=>{s.destroy();this.coins++;this.hudUpdate();this.save()});
+    this.physics.add.overlap(this.player,this.npc= this.actor(620,300,0x6a4b83,0xf2c7ff),(p,n)=>{if(!this.npcSeen){this.npcSeen=true;this.hint('Странник: «Осколок света ведёт тебя к руинам. Не доверяй голосу из-под земли.»')}});
+    this.npc.body.setImmovable(true);this.physics.add.collider(this.player,this.npc);
+    this.joy={active:false,id:null,x:0,y:0};
+    this.jb=this.add.circle(78,H-92,48,0x10182c,.65).setStrokeStyle(2,0xb6d5ef,.7).setScrollFactor(0).setDepth(20);
+    this.jk=this.add.circle(78,H-92,21,0x91b6d6,.8).setScrollFactor(0).setDepth(21);
+    this.add.circle(W-70,H-88,39,0x5831a5,.9).setStrokeStyle(3,0xd9b7ff).setScrollFactor(0).setDepth(20);
+    this.add.text(W-70,H-88,'⚔',{fontSize:29}).setOrigin(.5).setScrollFactor(0).setDepth(22);
+    this.add.circle(W-155,H-55,25,0x235a8d,.9).setStrokeStyle(2,0x8edfff).setScrollFactor(0).setDepth(20);
+    this.add.text(W-155,H-55,'➤',{fontSize:20}).setOrigin(.5).setScrollFactor(0).setDepth(22);
+    this.input.on('pointerdown',p=>{if(p.x<160&&p.y>H-190){this.joy.active=true;this.joy.id=p.id;this.setJoy(p)}else if(p.x>W-125&&p.y>H-150)this.attack();else if(p.x>W-200&&p.x<W-110&&p.y>H-100)this.dash()});
+    this.input.on('pointermove',p=>{if(this.joy.active&&p.id===this.joy.id)this.setJoy(p)});
+    const release=p=>{if(p.id===this.joy.id){this.joy.active=false;this.joy.x=this.joy.y=0;this.jk.setPosition(78,H-92)}};
+    this.input.on('pointerup',release);this.input.on('pointerupoutside',release);
+    this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,ESC');
+    this.hud=this.add.text(14,14,'',{fontSize:16,color:'#fff',stroke:'#07101e',strokeThickness:4}).setScrollFactor(0).setDepth(30);
+    this.notice=this.add.text(W/2,H-160,'',{fontSize:14,color:'#fff2bf',align:'center',wordWrap:{width:360},stroke:'#151022',strokeThickness:4}).setScrollFactor(0).setOrigin(.5).setDepth(30);
+    this.bossLabel=this.add.text(W/2,65,'СТРАЖ ПЕПЛА',{fontSize:15,color:'#f4d8ff'}).setOrigin(.5).setScrollFactor(0).setDepth(30).setVisible(false);
+    this.hudUpdate();this.hint('Найди осколки света и доберись до Стража Пепла.');
+    this.input.keyboard.on('keydown-SPACE',()=>this.attack());
+    this.input.keyboard.on('keydown-ESC',()=>this.scene.isPaused()?this.scene.resume():this.scene.pause());
+    this.add.text(W-18,18,'Ⅱ',{fontSize:22,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.scene.isPaused()?this.scene.resume():this.scene.pause());
+  }
+  actor(x,y,color,detail){let c=this.add.container(x,y,[this.add.ellipse(0,15,34,13,0x050914,.45),this.add.rectangle(0,0,20,25,color).setStrokeStyle(2,0x0b1020),this.add.circle(0,-18,10,detail).setStrokeStyle(2,0x11182a)]);this.physics.add.existing(c);c.body.setSize(22,28);c.body.setCollideWorldBounds(true);return c}
+  spawn(x,y,hp,boss){let e=this.actor(x,y,boss?0x421d50:0x41434d,boss?0xff7a9c:0xd9e1eb);e.hp=hp;e.maxHp=hp;e.isBoss=boss;this.enemies.add(e);return e}
+  setJoy(p){let dx=p.x-78,dy=p.y-(H-92),len=Math.min(34,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);this.joy.x=Math.cos(a)*len/34;this.joy.y=Math.sin(a)*len/34;this.jk.setPosition(78+this.joy.x*28,H-92+this.joy.y*28)}
+  hint(t){this.notice.setText(t);this.noticeTime=3400}
+  hudUpdate(){this.hud.setText('❤ '+this.hp+'/100     ✦ '+this.coins)}
+  save(){try{localStorage.setItem(SAVE,JSON.stringify({hp:this.hp,coins:this.coins}))}catch{}}
+  attack(){if(this.attackCD>0)return;this.attackCD=350;this.enemies.getChildren().slice().forEach(e=>{if(e.active&&Phaser.Math.Distance.Between(this.player.x,this.player.y,e.x,e.y)<76){e.hp-=28;e.setTint(0xffffff);this.time.delayedCall(100,()=>e.active&&e.clearTint());if(e.hp<=0){let boss=e.isBoss;e.destroy();if(boss)this.end(true)}}})}
+  dash(){let v=this.move||new Phaser.Math.Vector2();if(v.lengthSq())this.player.body.setVelocity(v.x*440,v.y*440)}
+  hitPlayer(e){if(this.invuln>0||!e.active)return;this.invuln=850;this.hp=Math.max(0,this.hp-(e.isBoss?18:8));this.player.setTint(0xff7777);this.time.delayedCall(180,()=>this.player.active&&this.player.clearTint());this.hudUpdate();this.save();if(!this.hp)this.end(false)}
+  end(win){this.scene.pause();let box=this.add.rectangle(W/2,H/2,360,220,0x0b1024,.97).setScrollFactor(0).setDepth(60).setStrokeStyle(2,0x9b7cff);this.add.text(W/2,H/2-55,win?'ПОБЕДА':'ПОРАЖЕНИЕ',{fontSize:30,color:'#f0d7ff'}).setOrigin(.5).setScrollFactor(0).setDepth(61);this.add.text(W/2,H/2,'Страж Пепла '+(win?'повержен.':'оказался сильнее.'),{fontSize:15,color:'#d8e5f4'}).setOrigin(.5).setScrollFactor(0).setDepth(61);this.add.text(W/2,H/2+65,'НАЧАТЬ ЗАНОВО',{fontSize:17,color:'#fff',backgroundColor:'#5831a5',padding:12}).setOrigin(.5).setScrollFactor(0).setDepth(62).setInteractive().on('pointerdown',()=>{localStorage.removeItem(SAVE);this.scene.stop();this.scene.start('menu')})}
+  update(t,dt){if(this.scene.isPaused())return;this.attackCD=Math.max(0,this.attackCD-dt);this.invuln=Math.max(0,this.invuln-dt);if(this.noticeTime>0&&(this.noticeTime-=dt)<=0)this.notice.setText('');
+    let k=this.keys,x=(k.A.isDown||k.LEFT.isDown?-1:0)+(k.D.isDown||k.RIGHT.isDown?1:0),y=(k.W.isDown||k.UP.isDown?-1:0)+(k.S.isDown||k.DOWN.isDown?1:0);if(this.joy.active){x=this.joy.x;y=this.joy.y}
+    this.move=new Phaser.Math.Vector2(x,y).normalize();this.player.body.setVelocity(this.move.x*170,this.move.y*170);
+    this.enemies.getChildren().forEach(e=>{if(!e.active)return;let d=Phaser.Math.Distance.Between(e.x,e.y,this.player.x,this.player.y);if(d<210){let a=Math.atan2(this.player.y-e.y,this.player.x-e.x);e.body.setVelocity(Math.cos(a)*(e.isBoss?65:48),Math.sin(a)*(e.isBoss?65:48))}else e.body.setVelocity(0,0)});
+    let near=this.boss.active&&Phaser.Math.Distance.Between(this.player.x,this.player.y,this.boss.x,this.boss.y)<300;this.bossLabel.setVisible(near);
+  }
+}
+new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#090d20',physics:{default:'arcade',arcade:{debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[Menu,Intro,Game]});
