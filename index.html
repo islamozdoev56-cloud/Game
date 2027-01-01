@@ -15,22 +15,26 @@
       function fail(message) {
         root.innerHTML = '<div style="max-width:420px;padding:24px;color:#f2eaff;text-align:center;font:16px/1.6 system-ui"><h2>Игра не смогла запуститься</h2><p>' + message + '</p><button onclick="location.reload()" style="padding:12px 20px;border:0;border-radius:8px;background:#5937a0;color:white">Повторить</button></div>';
       }
-      function load(url, fallback) {
+      function load(url, fallbacks) {
         const s = document.createElement('script');
         s.src = url;
         s.onload = function () {
-          if (!window.Phaser) { if (fallback) load(fallback); else fail('Файл движка загрузился, но Phaser не найден.'); return; }
+          if (!window.Phaser) { if (fallbacks.length) load(fallbacks.shift(), fallbacks); else fail('Файл движка загрузился, но Phaser не найден ни в одном источнике.'); return; }
           import('./src/main.js?v=3').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
         };
         s.onerror = function () {
-          if (fallback) load(fallback);
-          else fail('Не удалось загрузить игровой движок. Проверь интернет или блокировщик контента.');
+          if (fallbacks.length) load(fallbacks.shift(), fallbacks);
+          else fail('Не удалось загрузить игровой движок ни с одного сервера. Проверь интернет или блокировщик контента.');
         };
         document.head.appendChild(s);
       }
       window.addEventListener('error', function (e) { console.error(e.error || e.message); if (!document.querySelector('canvas')) fail('Ошибка JavaScript: ' + (e.message || 'неизвестная ошибка')); });
       window.addEventListener('unhandledrejection', function (e) { console.error(e.reason); fail('Ошибка загрузки: ' + (e.reason && e.reason.message || e.reason)); });
-      load('https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js', 'https://unpkg.com/phaser@3.90.0/dist/phaser.min.js');
+      load('https://cdnjs.cloudflare.com/ajax/libs/phaser/3.90.0/phaser.min.js', [
+        'https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js',
+        'https://unpkg.com/phaser@3.90.0/dist/phaser.min.js',
+        'https://fastly.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js'
+      ]);
     })();
   </script>
 </body>
