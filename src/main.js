@@ -199,9 +199,11 @@ if (new URLSearchParams(location.search).has('test')) {
   window.__ECHO_TEST__ = {
     game,
     startGame() {
-      const menu = game.scene.getScene('menu');
-      if (menu?.scene?.isActive()) menu.scene.start('game');
-      else game.scene.start('game');
+      // Deterministic test entry: bypass menu/intro transitions and start gameplay directly.
+      if (game.scene.isActive('menu')) game.scene.stop('menu');
+      if (game.scene.isActive('intro')) game.scene.stop('intro');
+      if (game.scene.isActive('game')) game.scene.stop('game');
+      game.scene.start('game');
     },
     state() {
       const s = game.scene.getScene('game');
