@@ -210,3 +210,29 @@ test('first-region memories reveal the kingdom secret through shards and the wan
   const reveal = await page.evaluate(() => window.__ECHO_TEST__.scene().notice.text);
   expect(reveal).toContain('Король сам запустил ритуал');
 });
+
+
+test('optional side-path treasure cache grants a one-time saved reward', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    window.__ECHO_TEST__.movePlayer(235, 690);
+  });
+  await page.keyboard.press('e');
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().cacheOpened)).toBe(true);
+  const reward = await page.evaluate(() => ({
+    coins: window.__ECHO_TEST__.scene().coins,
+    xp: window.__ECHO_TEST__.scene().xp,
+    saved: JSON.parse(localStorage.getItem('echo-last-light-save')).cacheOpened
+  }));
+  expect(reward.coins).toBe(20);
+  expect(reward.xp).toBe(40);
+  expect(reward.saved).toBe(true);
+
+  await page.keyboard.press('e');
+  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().coins)).toBe(20);
+});
