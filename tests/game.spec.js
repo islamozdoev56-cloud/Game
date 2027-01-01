@@ -293,6 +293,13 @@ test('three-seal puzzle opens the hidden passage and saves its vault reward', as
   expect(opened.step).toBe(3);
   expect(opened.doorActive).toBe(false);
 
+  await page.reload();
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const passageRestored = await page.evaluate(() => ({ step: window.__ECHO_TEST__.scene().puzzleStep, door: window.__ECHO_TEST__.scene().secretDoor.active }));
+  expect(passageRestored).toEqual({ step: 3, door: false });
+
   await page.evaluate(() => window.__ECHO_TEST__.movePlayer(270, 1120));
   await page.keyboard.press('e');
   await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().vaultOpened)).toBe(true);
