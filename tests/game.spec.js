@@ -142,3 +142,39 @@ test('game loop remains responsive during an extended session', async ({ page })
   expect(errors).toEqual([]);
 });
 
+test('attacks, dash, and player-position save survive a reload', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    window.__ECHO_TEST__.movePlayer(300, 300);
+    const enemy = s.enemies.getChildren().find(e => e.active);
+    enemy.setPosition(340, 300);
+    enemy.body.reset(340, 300);
+    enemy.hp = 60;
+    s.attack();
+  });
+  await page.waitForTimeout(120);
+  expect(await page.evaluate(() => window.__ECHO_TEST__.scene().enemies.getChildren().find(e => e.active && e.x === 340)?.hp)).toBeLessThan(60);
+
+  const dashVelocity = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.move = { x: 1, y: 0, lengthSq: () => 1 };
+    s.dash();
+    return s.player.body.velocity.x;
+  });
+  expect(dashVelocity).toBeGreaterThan(300);
+
+  await page.evaluate(() => window.__ECHO_TEST__.scene().save());
+  await page.reload();
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const position = await page.evaluate(() => window.__ECHO_TEST__.state().player);
+  expect(Math.abs(position.x - 300)).toBeLessThan(2);
+  expect(Math.abs(position.y - 300)).toBeLessThan(2);
+});
+
