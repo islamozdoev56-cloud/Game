@@ -183,3 +183,30 @@ test('attacks, dash, and player-position save survive a reload', async ({ page }
   expect(Math.abs(position.y - savedPosition.y)).toBeLessThan(2);
 });
 
+
+
+test('first-region memories reveal the kingdom secret through shards and the wanderer', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  await page.evaluate(() => window.__ECHO_TEST__.movePlayer(340, 500));
+  await page.waitForTimeout(250);
+  const firstMemory = await page.evaluate(() => ({
+    shards: window.__ECHO_TEST__.scene().collectedShards,
+    notice: window.__ECHO_TEST__.scene().notice.text
+  }));
+  expect(firstMemory.shards).toContain(0);
+  expect(firstMemory.notice).toContain('Королевский архив');
+
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.collectedShards = [0, 1, 2, 3];
+    window.__ECHO_TEST__.movePlayer(620, 300);
+  });
+  await page.keyboard.press('e');
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.scene().npcTruthKnown)).toBe(true);
+  const reveal = await page.evaluate(() => window.__ECHO_TEST__.scene().notice.text);
+  expect(reveal).toContain('Король сам запустил ритуал');
+});
