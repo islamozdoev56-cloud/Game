@@ -20,7 +20,7 @@
         s.src = url;
         s.onload = function () {
           if (!window.Phaser) { if (fallbacks.length) load(fallbacks.shift(), fallbacks); else fail('Файл движка загрузился, но Phaser не найден ни в одном источнике.'); return; }
-          import('./src/main.js?v=3').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
+          import('./src/main.js?v=4').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
         };
         s.onerror = function () {
           if (fallbacks.length) load(fallbacks.shift(), fallbacks);
