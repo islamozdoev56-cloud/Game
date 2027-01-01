@@ -19,6 +19,8 @@ class Menu extends Phaser.Scene{
     }
     const b=this.add.text(W/2,saved?650:600,saved?'НОВАЯ ИГРА':'НАЧАТЬ ПУТЕШЕСТВИЕ',{fontSize:18,color:'#fff',backgroundColor:'#5937a0',padding:16}).setOrigin(.5).setInteractive();
     b.on('pointerdown',()=>{localStorage.removeItem(SAVE);this.scene.start('intro')});
+    const iso=this.add.text(W/2,710,'ИЗОМЕТРИЧЕСКИЙ ПРОТОТИП',{fontSize:13,color:'#d8eaff',backgroundColor:'#243653',padding:{x:12,y:9}}).setOrigin(.5).setInteractive();
+    iso.on('pointerdown',()=>this.scene.start('iso'));
   }
 }
 class Intro extends Phaser.Scene{
@@ -288,12 +290,90 @@ class Game extends Phaser.Scene{
     let near=this.boss.active&&Phaser.Math.Distance.Between(this.player.x,this.player.y,this.boss.x,this.boss.y)<300;this.bossLabel.setVisible(near);
   }
 }
-const game = new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#090d20',physics:{default:'arcade',arcade:{debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[Menu,Intro,Game]});
+
+class IsoPreview extends Phaser.Scene{
+  constructor(){super('iso')}
+  project(x,y){return {x:768+(x-y)*32,y:72+(x+y)*16}}
+  create(){
+    this.cameras.main.setBackgroundColor('#101b27');
+    this.mapSize=24;this.heights=[];this.blocks=[];
+    for(let x=0;x<this.mapSize;x++){this.heights[x]=[];for(let y=0;y<this.mapSize;y++){
+      const n=Math.sin(x*.31)+Math.cos(y*.27)+Math.sin((x+y)*.14);
+      this.heights[x][y]=Phaser.Math.Clamp(Math.floor((n+2)*.72),0,3);
+    }}
+    const ground=this.add.graphics().setDepth(0);
+    for(let sum=0;sum<this.mapSize*2-1;sum++)for(let x=0;x<this.mapSize;x++){
+      const y=sum-x;if(y<0||y>=this.mapSize)continue;
+      const p=this.project(x,y),h=this.heights[x][y],lift=h*12;
+      const top=p.y-lift;
+      if(h>0){
+        ground.fillStyle(0x584638,1);
+        ground.fillPoints([{x:p.x-32,y:top+16},{x:p.x,y:top+32},{x:p.x,y:top+32+lift},{x:p.x-32,y:top+16+lift}],true);
+        ground.fillStyle(0x40372f,1);
+        ground.fillPoints([{x:p.x,y:top+32},{x:p.x+32,y:top+16},{x:p.x+32,y:top+16+lift},{x:p.x,y:top+32+lift}],true);
+      }
+      const shade=Phaser.Math.Clamp(115-h*13,65,125);
+      ground.fillStyle(Phaser.Display.Color.GetColor(45,shade,62+h*5),1);
+      ground.fillPoints([{x:p.x,y:top},{x:p.x+32,y:top+16},{x:p.x,y:top+32},{x:p.x-32,y:top+16}],true);
+      ground.lineStyle(1,0xc0d5b3,.14);
+      ground.strokePoints([{x:p.x,y:top},{x:p.x+32,y:top+16},{x:p.x,y:top+32},{x:p.x-32,y:top+16}],true);
+    }
+    const rng=new Phaser.Math.RandomDataGenerator(['echo-iso-preview']);
+    for(let i=0;i<34;i++){
+      const x=rng.between(2,21),y=rng.between(2,21);
+      if(Math.abs(x-12)+Math.abs(y-12)<4)continue;
+      if(this.blocks.some(b=>b.x===x&&b.y===y))continue;
+      this.blocks.push({x,y});
+      const p=this.project(x,y),lift=this.heights[x][y]*12;
+      const tree=this.add.container(p.x,p.y-lift);
+      tree.add(this.add.ellipse(0,8,35,12,0x050a10,.45));
+      tree.add(this.add.rectangle(0,-5,9,24,0x68452f).setStrokeStyle(1,0x30271f));
+      tree.add(this.add.ellipse(0,-29,42,36,0x214d3b).setStrokeStyle(2,0x64805a));
+      tree.add(this.add.ellipse(-8,-38,22,18,0x3e7350));
+      tree.add(this.add.ellipse(9,-25,19,17,0x183e32));
+      tree.setDepth(p.y+80);
+    }
+    this.hero=this.add.container(0,0);
+    this.hero.add(this.add.ellipse(0,13,28,10,0x050914,.5));
+    this.hero.add(this.add.rectangle(0,0,18,23,0x344f91).setStrokeStyle(2,0x11182a));
+    this.hero.add(this.add.circle(0,-17,9,0xf0c7ad).setStrokeStyle(2,0x20283e));
+    this.hero.add(this.add.rectangle(-5,15,6,9,0x252b42));
+    this.hero.add(this.add.rectangle(5,15,6,9,0x252b42));
+    this.wx=12;this.wy=12;this.isoAnim=0;this.speed=3.1;this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');
+    this.cameras.main.setBounds(0,0,1536,920);this.cameras.main.startFollow(this.hero,true,.12,.12);
+    this.joy={active:false,x:0,y:0,pointerId:null};
+    this.joyBase=this.add.circle(76,H-95,43,0x0b1425,.62).setStrokeStyle(2,0x8fa9c8,.7).setScrollFactor(0).setDepth(100);
+    this.joyKnob=this.add.circle(76,H-95,17,0x9ab8e8,.8).setScrollFactor(0).setDepth(101);
+    this.input.on('pointerdown',p=>{if(p.y>H-175&&p.x<170){this.joy.active=true;this.joy.pointerId=p.id;this.updateJoy(p)}});
+    this.input.on('pointermove',p=>{if(this.joy.active&&p.id===this.joy.pointerId)this.updateJoy(p)});
+    const stopJoy=p=>{if(this.joy.active&&p.id===this.joy.pointerId){this.joy.active=false;this.joy.x=0;this.joy.y=0;this.joyKnob.setPosition(76,H-95)}};
+    this.input.on('pointerup',stopJoy);this.input.on('pointerupoutside',stopJoy);
+    this.add.text(W-14,18,'← НАЗАД',{fontSize:13,color:'#fff',backgroundColor:'#26334f',padding:9}).setOrigin(1,0).setScrollFactor(0).setDepth(110).setInteractive().on('pointerdown',()=>this.scene.start('menu'));
+    this.add.text(W/2,20,'ИЗОМЕТРИЧЕСКАЯ ПРОБА',{fontSize:13,color:'#e2edff',backgroundColor:'#142438',padding:7}).setOrigin(.5,0).setScrollFactor(0).setDepth(110);
+    this.add.text(W/2,H-28,'WASD / стрелки · джойстик слева',{fontSize:11,color:'#d9e7fa',backgroundColor:'#142438',padding:5}).setOrigin(.5).setScrollFactor(0).setDepth(110);
+    this.placeHero();
+  }
+  updateJoy(p){const dx=p.x-76,dy=p.y-(H-95),len=Math.max(1,Math.hypot(dx,dy)),m=Math.min(35,len);this.joy.x=dx/len*Math.min(1,len/18);this.joy.y=dy/len*Math.min(1,len/18);this.joyKnob.setPosition(76+dx/len*m,H-95+dy/len*m)}
+  placeHero(){const p=this.project(this.wx,this.wy);this.hero.setPosition(p.x,p.y-this.heights[Math.floor(this.wx)]?.[Math.floor(this.wy)]*12-3||p.y-3);this.hero.setDepth(p.y+100)}
+  update(t,dt){
+    const k=this.keys;let dx=(k.D.isDown||k.RIGHT.isDown?1:0)-(k.A.isDown||k.LEFT.isDown?1:0),dy=(k.S.isDown||k.DOWN.isDown?1:0)-(k.W.isDown||k.UP.isDown?1:0);
+    if(this.joy.active){dx=this.joy.x;dy=this.joy.y}
+    const len=Math.hypot(dx,dy);if(len>.08){dx/=Math.max(1,len);dy/=Math.max(1,len);const nx=Phaser.Math.Clamp(this.wx+dx*this.speed*dt/1000,.7,22.3),ny=Phaser.Math.Clamp(this.wy+dy*this.speed*dt/1000,.7,22.3);
+      const ix=Math.floor(nx),iy=Math.floor(ny),ox=Math.floor(this.wx),oy=Math.floor(this.wy);
+      const blocked=this.blocks.some(b=>Math.hypot(b.x-nx,b.y-ny)<.72);
+      if(!blocked&&Math.abs(this.heights[ix][iy]-this.heights[ox][oy])<=1){this.wx=nx;this.wy=ny;this.isoAnim+=dt*.012}
+    }
+    this.placeHero();
+  }
+}
+
+const game = new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#090d20',physics:{default:'arcade',arcade:{debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[Menu,Intro,Game,IsoPreview]});
 
 // Test-only controls are exposed only when the page is opened with ?test=1.
 if (new URLSearchParams(location.search).has('test')) {
   window.__ECHO_TEST__ = {
     game,
+    startIsoPreview() { game.scene.start('iso'); },
     startGame() {
       // Deterministic test entry: bypass menu/intro transitions and start gameplay directly.
       if (game.scene.isActive('menu')) game.scene.stop('menu');
@@ -312,6 +392,7 @@ if (new URLSearchParams(location.search).has('test')) {
         paused: s.pausedGame, ended: s.ended
       };
     },
+    isoScene() { return game.scene.getScene('iso'); },
     scene() { return game.scene.getScene('game'); },
     movePlayer(x, y) {
       const s = game.scene.getScene('game');
