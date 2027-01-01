@@ -116,4 +116,34 @@ class Game extends Phaser.Scene{
     let near=this.boss.active&&Phaser.Math.Distance.Between(this.player.x,this.player.y,this.boss.x,this.boss.y)<300;this.bossLabel.setVisible(near);
   }
 }
-new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#090d20',physics:{default:'arcade',arcade:{debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[Menu,Intro,Game]});
+const game = new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#090d20',physics:{default:'arcade',arcade:{debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[Menu,Intro,Game]});
+
+// Test-only controls are exposed only when the page is opened with ?test=1.
+if (new URLSearchParams(location.search).has('test')) {
+  window.__ECHO_TEST__ = {
+    game,
+    startGame() {
+      const menu = game.scene.getScene('menu');
+      if (menu?.scene?.isActive()) menu.scene.start('game');
+      else game.scene.start('game');
+    },
+    state() {
+      const s = game.scene.getScene('game');
+      if (!s?.scene?.isActive()) return { active: false, scene: game.scene.getScenes(true).map(x => x.scene.key) };
+      return {
+        active: true, hp: s.hp, coins: s.coins, level: s.level, kills: s.kills,
+        player: { x: s.player.x, y: s.player.y },
+        enemies: s.enemies.getChildren().filter(e => e.active).length,
+        bossHp: s.boss?.active ? s.boss.hp : 0,
+        paused: s.pausedGame, ended: s.ended
+      };
+    },
+    scene() { return game.scene.getScene('game'); },
+    movePlayer(x, y) {
+      const s = game.scene.getScene('game');
+      if (!s?.scene?.isActive()) throw new Error('Game scene is not active');
+      s.player.setPosition(x, y);
+      s.player.body.reset(x, y);
+    }
+  };
+}
