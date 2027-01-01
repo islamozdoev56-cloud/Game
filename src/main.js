@@ -35,17 +35,27 @@ class Game extends Phaser.Scene{
   constructor(){super('game')}
   create(){
     this.cameras.main.setBackgroundColor('#10182b');
-    this.physics.world.setBounds(0,0,960,1280);this.cameras.main.setBounds(0,0,960,1280);
-    this.add.rectangle(480,640,960,1280,0x182b2a);
-    for(let y=70;y<1280;y+=96)this.add.rectangle(480+Math.sin(y/180)*18,y,190,90,0x344044).setStrokeStyle(2,0x59645b,.5);
-    for(let i=0;i<110;i++){let x=Phaser.Math.Between(20,940),y=Phaser.Math.Between(20,1260);this.add.ellipse(x,y,Phaser.Math.Between(8,24),Phaser.Math.Between(6,17),i%3?0x34443d:0x4b5148).setAngle(Phaser.Math.Between(0,90))}
+    this.physics.world.setBounds(0,0,1440,1920);this.cameras.main.setBounds(0,0,1440,1920);
+    this.add.rectangle(720,960,1440,1920,0x182b2a);
+    for(let y=70;y<1920;y+=96)this.add.rectangle(720+Math.sin(y/180)*28,y,260,90,0x344044).setStrokeStyle(2,0x59645b,.5);
+    for(let i=0;i<260;i++){let x=Phaser.Math.Between(20,1420),y=Phaser.Math.Between(20,1900);this.add.ellipse(x,y,Phaser.Math.Between(8,24),Phaser.Math.Between(6,17),i%3?0x34443d:0x4b5148).setAngle(Phaser.Math.Between(0,90))}
     this.obstacles=this.physics.add.staticGroup();
     this.buildRuins();
     [[90,180],[160,410],[820,260],[870,590],[110,800],[835,960],[160,1110],[790,1160]].forEach(([x,y])=>{let o=this.add.rectangle(x,y,38,42,0x57412f);this.physics.add.existing(o,true);this.obstacles.add(o);this.add.circle(x,y-24,36,0x174638).setStrokeStyle(3,0x2d7656)});
     this.player=this.actor(480,170,0x273b74,0x8ddcff,'hero');this.physics.add.collider(this.player,this.obstacles);this.cameras.main.startFollow(this.player,true,.08,.08);
     this.enemies=this.physics.add.group();
     [[390,430,'stalker'],[570,570,'brute'],[450,760,'wraith'],[620,900,'hexer'],[420,1030,'brute']].forEach(([x,y,type],i)=>this.spawn(x,y,i===4?55:30,false,type));
-    this.boss=this.spawn(480,1190,180,true,'boss');
+    this.boss=this.spawn(720,1810,240,true,'boss');
+    // Expanded outer grounds: two optional exploration routes beyond the old clearing.
+    [[1080,330,'stalker'],[1240,520,'wraith'],[1080,880,'brute'],[1260,1120,'hexer'],[1080,1450,'wraith'],[420,1510,'stalker'],[900,1580,'brute']].forEach(([x,y,type],i)=>this.spawn(x,y,i===2?65:42,false,type));
+    // Landmarks and natural cover make the added territory readable rather than empty.
+    [[1080,250],[1260,720],[1080,1260],[900,1460],[300,1450],[180,1550],[1320,1650]].forEach(([x,y],i)=>{
+      const ruin=this.add.rectangle(x,y,54,46,i%2?0x51483c:0x465044).setStrokeStyle(2,0x85785e).setDepth(3);
+      this.physics.add.existing(ruin,true);this.obstacles.add(ruin);
+      this.add.ellipse(x,y-30,66,34,0x263e34,.8).setDepth(2);
+    });
+    this.add.text(1110,180,'ВОСТОЧНЫЕ РУИНЫ',{fontSize:15,color:'#c9d8bd',backgroundColor:'#17251f',padding:7}).setDepth(8);
+    this.add.text(1110,1370,'ЗАРОСШИЙ ТРАКТ',{fontSize:15,color:'#c9d8bd',backgroundColor:'#17251f',padding:7}).setDepth(8);
     // Optional eastern branch: a ruined watch-crypt guarded by an elite sentinel.
     this.guardian=this.spawn(805,690,95,false,'brute');this.guardian.optionalGuardian=true;
     this.add.ellipse(805,770,250,210,0x26302d,.9).setStrokeStyle(3,0x6d6654,.65).setDepth(-1);
@@ -71,7 +81,7 @@ class Game extends Phaser.Scene{
     this.physics.add.collider(this.enemies,this.obstacles);
     this.physics.add.overlap(this.player,this.enemies,(p,e)=>this.hitPlayer(e));
     this.coins=0;this.hp=100;this.collectedShards=[];this.npcTruthKnown=false;this.npcNearby=false;this.cacheOpened=false;this.cacheNearby=false;this.guardianDefeated=false;this.reliquaryOpened=false;this.reliquaryNearby=false;this.puzzleStep=0;this.vaultOpened=false;this.runeNearby=-1;this.level=1;this.xp=0;this.attackPower=28;this.kills=0;this.weaponIndex=0;this.armorIndex=0;this.weaponOwned=[0];this.armorOwned=[0];this.questClaimed=false;this.skillCD=0;this.attackCD=0;this.invuln=0;this.dashCD=0;this.noticeTime=0;this.ended=false;
-    try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.version===1){this.hp=Phaser.Math.Clamp(Number(s.hp)||100,1,100);this.coins=Math.max(0,Math.floor(Number(s.coins)||0));this.collectedShards=Array.isArray(s.collectedShards)?s.collectedShards.filter(n=>Number.isInteger(n)&&n>=0&&n<4):[];this.level=Math.max(1,Math.floor(Number(s.level)||1));this.xp=Math.max(0,Math.floor(Number(s.xp)||0));this.attackPower=Math.max(28,Math.floor(Number(s.attackPower)||28));this.kills=Math.max(0,Math.floor(Number(s.kills)||0));this.weaponIndex=Phaser.Math.Clamp(Math.floor(Number(s.weaponIndex)||0),0,2);this.armorIndex=Phaser.Math.Clamp(Math.floor(Number(s.armorIndex)||0),0,2);this.weaponOwned=Array.isArray(s.weaponOwned)?[0,1,2].filter(n=>s.weaponOwned.includes(n)):[0];this.armorOwned=Array.isArray(s.armorOwned)?[0,1,2].filter(n=>s.armorOwned.includes(n)):[0];if(!this.weaponOwned.includes(this.weaponIndex))this.weaponIndex=0;if(!this.armorOwned.includes(this.armorIndex))this.armorIndex=0;this.questClaimed=!!s.questClaimed;this.npcTruthKnown=!!s.npcTruthKnown;this.cacheOpened=!!s.cacheOpened;this.guardianDefeated=!!s.guardianDefeated;this.reliquaryOpened=!!s.reliquaryOpened;this.puzzleStep=Phaser.Math.Clamp(Math.floor(Number(s.puzzleStep)||0),0,3);this.vaultOpened=!!s.vaultOpened;this.playerX=Phaser.Math.Clamp(Number(s.playerX)||480,30,930);this.playerY=Phaser.Math.Clamp(Number(s.playerY)||170,30,1250)}}catch{localStorage.removeItem(SAVE)}
+    try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.version===1){this.hp=Phaser.Math.Clamp(Number(s.hp)||100,1,100);this.coins=Math.max(0,Math.floor(Number(s.coins)||0));this.collectedShards=Array.isArray(s.collectedShards)?s.collectedShards.filter(n=>Number.isInteger(n)&&n>=0&&n<4):[];this.level=Math.max(1,Math.floor(Number(s.level)||1));this.xp=Math.max(0,Math.floor(Number(s.xp)||0));this.attackPower=Math.max(28,Math.floor(Number(s.attackPower)||28));this.kills=Math.max(0,Math.floor(Number(s.kills)||0));this.weaponIndex=Phaser.Math.Clamp(Math.floor(Number(s.weaponIndex)||0),0,2);this.armorIndex=Phaser.Math.Clamp(Math.floor(Number(s.armorIndex)||0),0,2);this.weaponOwned=Array.isArray(s.weaponOwned)?[0,1,2].filter(n=>s.weaponOwned.includes(n)):[0];this.armorOwned=Array.isArray(s.armorOwned)?[0,1,2].filter(n=>s.armorOwned.includes(n)):[0];if(!this.weaponOwned.includes(this.weaponIndex))this.weaponIndex=0;if(!this.armorOwned.includes(this.armorIndex))this.armorIndex=0;this.questClaimed=!!s.questClaimed;this.npcTruthKnown=!!s.npcTruthKnown;this.cacheOpened=!!s.cacheOpened;this.guardianDefeated=!!s.guardianDefeated;this.reliquaryOpened=!!s.reliquaryOpened;this.puzzleStep=Phaser.Math.Clamp(Math.floor(Number(s.puzzleStep)||0),0,3);this.vaultOpened=!!s.vaultOpened;this.playerX=Phaser.Math.Clamp(Number(s.playerX)||480,30,1410);this.playerY=Phaser.Math.Clamp(Number(s.playerY)||170,30,1890)}}catch{localStorage.removeItem(SAVE)}
      if(Number.isFinite(this.playerX)&&Number.isFinite(this.playerY)){this.player.setPosition(this.playerX,this.playerY);this.player.body.reset(this.playerX,this.playerY)}if(this.guardianDefeated&&this.guardian?.active)this.guardian.destroy();if(this.puzzleStep===3||this.vaultOpened){this.secretDoor.destroy();this.obstacles.remove(this.secretDoor)}if(this.vaultOpened){this.vaultChest.list[1].setFillStyle(0x45352b);this.vaultChest.list[2].setVisible(false)}this.puzzleRunes.forEach((r,i)=>{if(i<this.puzzleStep){r.base.list[1].setFillStyle(0x356b63);r.base.list[2].setFillStyle(0x8be6c5);r.base.list[3].setColor('#e1fff0')}});if(this.reliquaryOpened){this.reliquary.list[2].setVisible(false);this.reliquary.list[0].setFillStyle(0x34313e)}
     this.shards=this.physics.add.staticGroup();
     [[340,500],[700,720],[300,980],[670,1130]].forEach(([x,y],id)=>{if(this.collectedShards.includes(id))return;let s=this.add.star(x,y,4,7,14,0x70eaff).setStrokeStyle(2,0xd7fbff);s.shardId=id;this.physics.add.existing(s,true);this.shards.add(s)});
