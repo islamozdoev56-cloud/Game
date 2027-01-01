@@ -318,3 +318,24 @@ test('three-seal puzzle opens the hidden passage and saves its vault reward', as
   });
   expect(restored).toEqual({ step: 3, vault: true, door: false });
 });
+
+
+test('vault chamber has solid side and rear walls and a full-width sealed entrance', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const layout = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    return {
+      doorWidth: s.secretDoor.width,
+      walls: s.obstacles.getChildren().filter(o =>
+        Math.abs(o.x-65)<2 || Math.abs(o.x-475)<2 || (Math.abs(o.y-1215)<2 && o.width>400)
+      ).length,
+      worldWidth: s.physics.world.bounds.width
+    };
+  });
+  expect(layout.doorWidth).toBe(410);
+  expect(layout.walls).toBeGreaterThanOrEqual(3);
+  expect(layout.worldWidth).toBe(960);
+});
