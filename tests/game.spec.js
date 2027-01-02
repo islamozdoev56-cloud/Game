@@ -1172,3 +1172,26 @@ test('Ashen Reach includes expanded enemy classes and distinct ranged attacks', 
   expect(result.bomberDamage).toBe(26);
   expect(result.bomberRemoved).toBe(true);
 });
+
+
+test('Ashen Reach supports simultaneous touch pointers for movement and combat', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    return {
+      pointerCount: s.input.manager.pointers.length,
+      joystickReady: !!s.joy && !!s.joyKnob,
+      attackReady: typeof s.attack === 'function',
+      dodgeReady: typeof s.startDodge === 'function',
+      touchAction: getComputedStyle(s.game.canvas).touchAction
+    };
+  });
+  expect(result.pointerCount).toBeGreaterThanOrEqual(4);
+  expect(result.joystickReady).toBe(true);
+  expect(result.attackReady).toBe(true);
+  expect(result.dodgeReady).toBe(true);
+  expect(result.touchAction).toBe('none');
+});
