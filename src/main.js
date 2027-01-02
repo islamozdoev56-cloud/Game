@@ -429,6 +429,19 @@ class AshenReach extends Phaser.Scene{
   if(type==='boss'){parts.push(this.add.ellipse(0,-45,82,24,0x8ddcff,.08).setStrokeStyle(4,0xb8edff,.9),this.add.triangle(-23,-35,-16,20,0,-13,15,20,0x536d8d),this.add.triangle(23,-35,-15,20,0,-13,16,20,0x536d8d),this.add.star(0,-8,6,7,17,0xe9fbff).setStrokeStyle(2,0x74d9ff),this.add.circle(0,-8,50,0x79cfff,.08).setStrokeStyle(2,0x9fe5ff,.55))}
   const e=this.add.container(x,y,parts).setDepth(y);this.physics.add.existing(e);e.body.setSize(r*1.6,r*1.8);e.body.setCollideWorldBounds(true);e.hp=type==='boss'?520:type==='brute'||type==='bomber'?100:type==='frostling'?58:65;e.maxHp=e.hp;e.typeName=type;e.attackCD=Phaser.Math.Between(250,1100);e.bombFuse=0;this.enemies.add(e);return e
  }
+ startDodge(){
+  if(!this.dodge||this.dodge.cooldown>0||this.dodge.active)return false;
+  let x=this.joy.active?this.joy.x:((this.keys.D.isDown||this.keys.RIGHT.isDown?1:0)-(this.keys.A.isDown||this.keys.LEFT.isDown?1:0));
+  let y=this.joy.active?this.joy.y:((this.keys.S.isDown||this.keys.DOWN.isDown?1:0)-(this.keys.W.isDown||this.keys.UP.isDown?1:0));
+  let len=Math.hypot(x,y);
+  if(len<.1){x=this.lastMove?.x??1;y=this.lastMove?.y??0;len=Math.hypot(x,y)||1}
+  x/=len;y/=len;
+  this.dodge={active:true,remaining:240,cooldown:1250,vx:x*650,vy:y*650};
+  this.invuln=Math.max(this.invuln,300);
+  this.player.setAlpha(.62);
+  this.hint('УКЛОНЕНИЕ!');
+  return true;
+ }
  bindNativeMultiTouch(){
   const canvas=this.game.canvas;
   this.touchPointers=new Map();
