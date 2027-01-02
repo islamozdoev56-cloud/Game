@@ -501,6 +501,26 @@ test('player attack and light burst both damage the ash guardian', async ({ page
   expect(result.impacts).toBe(2);
 });
 
+test('ash guardian enters an enraged second phase below half health', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const boss = s.boss;
+    boss.hp = boss.maxHp / 2 + 1;
+    s.player.setPosition(boss.x - 50, boss.y);
+    s.player.body.reset(s.player.x, s.player.y);
+    s.attack();
+    return { enraged: boss.enraged, aura: !!boss.enrageAura?.active, cooldown: s.bossAttackCD, hp: boss.hp };
+  });
+  expect(result.enraged).toBe(true);
+  expect(result.aura).toBe(true);
+  expect(result.cooldown).toBeLessThanOrEqual(1600);
+  expect(result.hp).toBeLessThan(120);
+});
+
 test('melee enemies show a warning and miss if the player dodges away', async ({ page }) => {
   await page.goto('/?test=1');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
