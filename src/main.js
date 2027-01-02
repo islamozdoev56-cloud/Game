@@ -497,7 +497,8 @@ class AshenReach extends Phaser.Scene{
   if(type==='archer'){parts.push(this.add.line(0,-8,-10,-18,15,18,0xd5b17b).setLineWidth(4),this.add.line(0,-8,15,-18,15,18,0xf4d9a1).setLineWidth(2))}
   if(type==='frostling'){parts.push(this.add.triangle(0,-32,-17,0,0,-31,17,0,0x9ef3ff).setStrokeStyle(2,0xe7fcff),this.add.circle(0,-8,26,0x5bcde8,.18).setStrokeStyle(2,0xa8f4ff))}
   if(type==='bomber'){parts.push(this.add.circle(0,-8,26,0xd65c45,.2).setStrokeStyle(3,0xffa27d),this.add.star(0,-8,8,5,13,0xffd0a1).setStrokeStyle(2,0xfff0d7))}
-  if(type==='miniBoss'){parts.push(this.add.circle(0,-8,31,0xd66b55,.22).setStrokeStyle(3,0xffbb85),this.add.star(0,-42,5,7,17,0xffd49a).setStrokeStyle(2,0xffefcf))}\n  if(type==='boss'){parts.push(this.add.ellipse(0,-45,82,24,0x8ddcff,.08).setStrokeStyle(4,0xb8edff,.9),this.add.triangle(-23,-35,-16,20,0,-13,15,20,0x536d8d),this.add.triangle(23,-35,-15,20,0,-13,16,20,0x536d8d),this.add.star(0,-8,6,7,17,0xe9fbff).setStrokeStyle(2,0x74d9ff),this.add.circle(0,-8,50,0x79cfff,.08).setStrokeStyle(2,0x9fe5ff,.55))}
+  if(type==='miniBoss'){parts.push(this.add.circle(0,-8,31,0xd66b55,.22).setStrokeStyle(3,0xffbb85),this.add.star(0,-42,5,7,17,0xffd49a).setStrokeStyle(2,0xffefcf))}
+  if(type==='boss'){parts.push(this.add.ellipse(0,-45,82,24,0x8ddcff,.08).setStrokeStyle(4,0xb8edff,.9),this.add.triangle(-23,-35,-16,20,0,-13,15,20,0x536d8d),this.add.triangle(23,-35,-15,20,0,-13,16,20,0x536d8d),this.add.star(0,-8,6,7,17,0xe9fbff).setStrokeStyle(2,0x74d9ff),this.add.circle(0,-8,50,0x79cfff,.08).setStrokeStyle(2,0x9fe5ff,.55))}
   const e=this.add.container(x,y,parts).setDepth(y);this.physics.add.existing(e);e.body.setSize(r*1.6,r*1.8);e.body.setCollideWorldBounds(true);e.hp=type==='boss'?520:type==='miniBoss'?280:type==='brute'||type==='bomber'?100:type==='frostling'?58:65;e.maxHp=e.hp;e.typeName=type;e.attackCD=Phaser.Math.Between(250,1100);e.bombFuse=0;this.enemies.add(e);return e
  }
  castSourceNova(){
