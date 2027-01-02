@@ -352,7 +352,7 @@ class Game extends Phaser.Scene{
     btn.on('pointerdown',()=>this.resumeGame());this.pauseUi.add([bg,title,btn]);
   }
   resumeGame(){if(!this.pausedGame)return;this.pausedGame=false;if(this.pauseUi){this.pauseUi.destroy(true);this.pauseUi=null}}
-  update(t,dt){if(this.pausedGame)return;if(this.ambientLights)this.ambientLights.forEach(m=>{m.phase+=dt*.001*m.speed;m.sprite.y=m.originY+Math.sin(m.phase)*9;m.sprite.alpha=.25+Math.abs(Math.sin(m.phase))*.35});this.autosaveCD+=dt;if(this.autosaveCD>=5000){this.autosaveCD=0;this.save()}this.attackCD=Math.max(0,this.attackCD-dt);this.skillCD=Math.max(0,this.skillCD-dt);this.dashCD=Math.max(0,this.dashCD-dt);this.invuln=Math.max(0,this.invuln-dt);if(this.noticeTime>0&&(this.noticeTime-=dt)<=0)this.notice.setText('');
+  update(t,dt){if(this.pausedGame)return;if(this.ambientLights)this.ambientLights.forEach(m=>{m.phase+=dt*.001*m.speed;m.sprite.y=m.originY+Math.sin(m.phase)*9;m.sprite.alpha=.25+Math.abs(Math.sin(m.phase))*.35});this.autosaveCD+=dt;if(this.autosaveCD>=5000){this.autosaveCD=0;this.save()}this.attackCD=Math.max(0,this.attackCD-dt);this.comboTimer=Math.max(0,(this.comboTimer||0)-dt);this.skillCD=Math.max(0,this.skillCD-dt);this.dashCD=Math.max(0,this.dashCD-dt);this.invuln=Math.max(0,this.invuln-dt);if(this.noticeTime>0&&(this.noticeTime-=dt)<=0)this.notice.setText('');
     let k=this.keys,x=(k.A.isDown||k.LEFT.isDown?-1:0)+(k.D.isDown||k.RIGHT.isDown?1:0),y=(k.W.isDown||k.UP.isDown?-1:0)+(k.S.isDown||k.DOWN.isDown?1:0);if(this.joy.active){x=this.joy.x;y=this.joy.y}
     this.move=new Phaser.Math.Vector2(x,y).normalize();if(this.move.lengthSq()>.01)this.lastMove={x:this.move.x,y:this.move.y};this.comboTimer=Math.max(0,this.comboTimer-dt);
     const px=this.player.x,py=this.player.y;
