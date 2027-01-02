@@ -1234,7 +1234,7 @@ test('native multitouch keeps joystick active while attack is pressed with anoth
     fire('pointerdown',41,78,708);
     const joystickHeld = s.joy.active && s.joy.id===41;
     fire('pointerdown',42,408,712);
-    const bothHeld = s.joy.active && s.joy.id===41 && s.attackCD===330;
+    const bothHeld = s.joy.active && s.joy.id===41 && s.attackCooldown===420;
     fire('pointerup',42,408,712);
     const joystickAfterAttackRelease = s.joy.active && s.joy.id===41;
     fire('pointerup',41,78,708);
