@@ -681,3 +681,30 @@ test('boss victory is saved and restored after a reload', async ({ page }) => {
   expect(restored.bossHp).toBe(0);
   expect(restored.ended).toBe(true);
 });
+
+
+test('collecting all four memory shards grants a one-time saved completion reward', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const reward = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    for (const shard of [...s.shards]) s.collectShard(shard);
+    return { count: s.collectedShards.length, coins: s.coins, claimed: s.shardRewardClaimed };
+  });
+  expect(reward).toEqual({ count: 4, coins: 34, claimed: true });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('echo-last-light-save')));
+  expect(saved.shardRewardClaimed).toBe(true);
+
+  await page.reload();
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const restored = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    return { count: s.collectedShards.length, coins: s.coins, claimed: s.shardRewardClaimed };
+  });
+  expect(restored).toEqual({ count: 4, coins: 34, claimed: true });
+});
