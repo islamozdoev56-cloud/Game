@@ -799,3 +799,35 @@ test('defeating the Shadow Hunter grants a saved side-quest reward', async ({ pa
   });
   expect(restored).toEqual({ defeated: true, hunterExists: false });
 });
+
+
+test('eastern trail memory echo unlocks after the Shadow Hunter and persists', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const first = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.shadowHunterDefeated = true;
+    const before = s.coins;
+    s.openHunterEcho();
+    return {
+      found: s.hunterEchoFound,
+      coinsEarned: s.coins - before,
+      hidden: !s.hunterEcho.visible,
+      saved: JSON.parse(localStorage.getItem('echo-last-light-save')).hunterEchoFound
+    };
+  });
+  expect(first).toEqual({ found: true, coinsEarned: 30, hidden: true, saved: true });
+
+  await page.reload();
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const restored = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    return { found: s.hunterEchoFound, visible: s.hunterEcho.visible };
+  });
+  expect(restored).toEqual({ found: true, visible: false });
+});
