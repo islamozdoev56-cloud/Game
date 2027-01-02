@@ -910,3 +910,37 @@ test('Ash Warden entrance dialogue is shown once and persists', async ({ page })
   expect(intro.lineVisible).toBe(true);
   expect(intro.textCount).toBe(1);
 });
+
+
+test('Ashen Reach is a separate large region with populated landmarks and enemies', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const state = await page.evaluate(() => window.__ECHO_TEST__.ashenState());
+  expect(state.worldW * state.worldH).toBeGreaterThanOrEqual(1440 * 1920 * 12.9);
+  expect(state.enemies).toBeGreaterThanOrEqual(14);
+  expect(state.shards).toBe(4);
+  expect(state.camps).toBe(3);
+});
+
+test('Ashen Reach saves region location, shards and camp progress', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    s.player.setPosition(820, 620);
+    s.player.body.reset(820, 620);
+    s.progress.shards.push(0);
+    s.progress.camps.push(0);
+    s.save();
+    return JSON.parse(localStorage.getItem('echo-last-light-save'));
+  });
+  expect(result.currentRegion).toBe('ashen_reach');
+  expect(result.ashenX).toBe(820);
+  expect(result.ashenY).toBe(620);
+  expect(result.ashenShards).toContain(0);
+  expect(result.ashenCamps).toContain(0);
+});
