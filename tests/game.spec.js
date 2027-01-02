@@ -1400,3 +1400,26 @@ test('chapter one supports independent simultaneous joystick and combat touch co
   });
   expect(result).toEqual({held:true,simultaneous:true,stillMoving:true,released:true,pointers:0});
 });
+
+
+test('chapter one has directional three-hit melee combo with stronger finisher', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => { localStorage.removeItem('echo-last-light-save'); window.__ECHO_TEST__.startGame(); });
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s=window.__ECHO_TEST__.scene();
+    const enemy=s.enemies.getChildren().find(e=>e.active&&!e.isBoss);
+    s.player.setPosition(500,500);s.player.body.reset(500,500);
+    enemy.setPosition(550,500);enemy.body.reset(550,500);enemy.hp=1000;
+    s.lastMove={x:1,y:0};
+    const hp=[];
+    for(let i=0;i<3;i++){s.attackCD=0;s.attack();hp.push(enemy.hp); }
+    return {combo:s.comboStep,damages:[1000-hp[0],hp[0]-hp[1],hp[1]-hp[2]],timer:s.comboTimer};
+  });
+  expect(result.combo).toBe(3);
+  expect(result.damages[0]).toBeGreaterThan(0);
+  expect(result.damages[1]).toBeGreaterThan(result.damages[0]);
+  expect(result.damages[2]).toBeGreaterThan(result.damages[1]);
+  expect(result.timer).toBeGreaterThan(0);
+});
