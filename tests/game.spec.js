@@ -501,6 +501,32 @@ test('player attack and light burst both damage the ash guardian', async ({ page
   expect(result.impacts).toBe(2);
 });
 
+test('melee enemies show a warning and miss if the player dodges away', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const e = s.enemies.getChildren().find(x => x.active && !x.isBoss && x.enemyType !== 'hexer');
+    e.setPosition(s.player.x + 20, s.player.y);
+    e.body.reset(e.x, e.y);
+    const hp = s.hp;
+    s.beginEnemyStrike(e);
+    const warned = !!e.meleeMark?.active && e.meleeWindup > 0;
+    s.player.setPosition(s.player.x - 180, s.player.y);
+    s.player.body.reset(s.player.x, s.player.y);
+    e.meleeWindup = 1;
+    s.update(1000, 16);
+    return { warned, hpBefore: hp, hpAfter: s.hp, cooldown: e.meleeCooldown, markerGone: !e.meleeMark?.active, count: s.meleeTelegraphCount };
+  });
+  expect(result.warned).toBe(true);
+  expect(result.hpAfter).toBe(result.hpBefore);
+  expect(result.cooldown).toBeGreaterThan(0);
+  expect(result.markerGone).toBe(true);
+  expect(result.count).toBe(1);
+});
+
 test('isometric preview renders a diamond world and supports keyboard movement', async ({ page }) => {
   await page.goto('/?test=1');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
