@@ -1375,3 +1375,28 @@ test('Ashen Knight telegraphs three special attacks and hero chains a three-hit 
   expect(result.dash).toBe(true);
   expect(result.fan).toBe(true);
 });
+
+
+test('chapter one supports independent simultaneous joystick and combat touch controls', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s=window.__ECHO_TEST__.scene(),canvas=s.game.canvas,rect=canvas.getBoundingClientRect();
+    let attacks=0,dashes=0,skills=0;
+    s.attack=()=>{attacks++};s.dash=()=>{dashes++};s.useSkill=()=>{skills++};
+    const fire=(type,id,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',clientX:rect.left+x/480*rect.width,clientY:rect.top+y/800*rect.height}));
+    fire('pointerdown',51,78,708);
+    const held=!!s.joy.active&&s.joy.id===51;
+    fire('pointerdown',52,410,690);
+    fire('pointerdown',53,325,745);
+    fire('pointerdown',54,235,745);
+    const simultaneous=!!s.joy.active&&s.joy.id===51&&attacks===1&&dashes===1&&skills===1;
+    fire('pointerup',52,410,690);fire('pointerup',53,325,745);fire('pointerup',54,235,745);
+    const stillMoving=!!s.joy.active&&s.joy.id===51;
+    fire('pointerup',51,78,708);
+    return {held,simultaneous,stillMoving,released:!s.joy.active,pointers:s.chapterPointers.size};
+  });
+  expect(result).toEqual({held:true,simultaneous:true,stillMoving:true,released:true,pointers:0});
+});
