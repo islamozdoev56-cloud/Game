@@ -8,7 +8,7 @@ on:
       - "echo-last-light/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -29,7 +29,16 @@ jobs:
         run: npm test
       - name: Build web game
         run: npm run build
-      - name: Prepare Capacitor Android project
+      - name: Build web version for GitHub Pages
+        run: npm run build:web
+      - name: Publish web version
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: echo-last-light/dist
+          destination_dir: echo-last-light
+      - name: Build Android web bundle\n        run: npm run build\n      - name: Prepare Capacitor Android project
         run: |
           npx cap add android
           npx cap sync android
