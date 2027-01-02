@@ -89,12 +89,12 @@ class Game extends Phaser.Scene{
     this.shards=this.physics.add.staticGroup();
     [[340,500],[700,720],[300,980],[670,1130]].forEach(([x,y],id)=>{if(this.collectedShards.includes(id))return;let s=this.add.star(x,y,4,7,14,0x70eaff).setStrokeStyle(2,0xd7fbff);s.shardId=id;this.physics.add.existing(s,true);this.shards.add(s)});
     this.physics.add.overlap(this.player,this.shards,(p,s)=>{const id=s.shardId;this.collectedShards.push(id);s.destroy();this.coins++;const memories=['Королевский архив: «В ночь перед катастрофой двор приказал запечатать солнечный храм».','Память стражника: «Нам велели не выпускать жителей из нижнего города. Приказ пришёл из самого дворца».','Запись учёного: «Источник не погас сам. Его сердце перегрузили, пытаясь подчинить свет короне».','Последнее воспоминание: «Король знал цену ритуала. Он выбрал власть — и обрёк целый мир».'];this.hint('Осколок '+(id+1)+'/4 · '+memories[id]);this.hudUpdate();this.save()});
-    this.physics.add.overlap(this.player,this.npc= this.actor(620,300,0x6a4b83,0xf2c7ff,'npc'),(p,n)=>{this.npcNearby=true});
+    this.npc=this.actor(620,300,0x6a4b83,0xf2c7ff,'npc'); // Proximity is handled in update; no Arcade collider is needed for a talk-only NPC.
     // Optional side-path cache: a small reward for exploring away from the main route.
     this.cache=this.add.container(235,690,[this.add.rectangle(0,7,38,25,0x704526).setStrokeStyle(2,0xd5a45e),this.add.rectangle(0,-8,40,13,0x9a6a37).setStrokeStyle(2,0xe6bd78),this.add.circle(0,5,3,0xf5d36c)]).setDepth(5).setSize(54,44).setInteractive(new Phaser.Geom.Rectangle(-27,-22,54,44),Phaser.Geom.Rectangle.Contains);
     this.cache.on('pointerdown',()=>this.openCache());
     this.cachePrompt=this.add.text(235,650,'',{fontSize:12,color:'#ffe6a5',backgroundColor:'#241a13',padding:5}).setOrigin(.5).setDepth(40);if(this.cacheOpened){this.cache.list[1].setFillStyle(0x45352b);this.cache.list[2].setVisible(false)}
-    this.npc.body.setImmovable(true);this.physics.add.collider(this.player,this.npc);this.npcTalkKey=this.input.keyboard.addKey('E');this.interactPressed=false;this.input.keyboard.on('keydown-E',()=>{this.interactPressed=true});
+    this.npc.body.setImmovable(true);this.npcTalkKey=this.input.keyboard.addKey('E');this.interactPressed=false;this.input.keyboard.on('keydown-E',()=>{this.interactPressed=true});
     // Dedicated touch interaction button for NPCs, runes, and treasure on phones.
     this.interactButton=this.add.container(W-70,H-255).setScrollFactor(0).setDepth(22);
     const interactCircle=this.add.circle(0,0,29,0x80622c,.96).setStrokeStyle(3,0xffdf9a).setInteractive();
