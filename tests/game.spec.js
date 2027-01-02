@@ -962,3 +962,23 @@ test('the northern portal opens Ashen Reach and survives reloads', async ({ page
   await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('echo-last-light-save')).currentRegion)).toBe('ashen_reach');
 });
+
+
+test('Ashen Reach map and quest journal open and close cleanly', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    s.toggleRegionMap();
+    const mapOpened = !!s.mapUi;
+    s.toggleRegionMap();
+    const mapClosed = !s.mapUi;
+    s.toggleRegionQuests();
+    const journalOpened = !!s.questUi;
+    s.toggleRegionQuests();
+    return { mapOpened, mapClosed, journalOpened, journalClosed: !s.questUi, bossBar: s.bossBarFill.visible };
+  });
+  expect(result).toEqual({ mapOpened: true, mapClosed: true, journalOpened: true, journalClosed: true, bossBar: true });
+});
