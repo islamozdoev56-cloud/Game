@@ -18,12 +18,13 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player,true,.08,.08);
     this.cameras.main.setZoom(Math.min(1.15,this.scale.width/850));
     this.cursors=this.input.keyboard.createCursorKeys();
-    this.keys=this.input.keyboard.addKeys("W,A,S,D,SPACE,SHIFT,E,I,M,Q,ESC");
+    this.keys=this.input.keyboard.addKeys("W,A,S,D,SPACE,SHIFT,E,I,M,Q,K,ESC");
     this.createHud();
     this.input.keyboard.on("keydown-ESC",()=>this.closePanel());
     this.input.keyboard.on("keydown-I",()=>this.togglePanel("inventory"));
     this.input.keyboard.on("keydown-Q",()=>this.togglePanel("quests"));
     this.input.keyboard.on("keydown-M",()=>this.togglePanel("map"));
+    this.input.keyboard.on("keydown-K",()=>this.togglePanel("skills"));
     this.input.keyboard.on("keydown-SPACE",()=>this.attack());
     this.input.keyboard.on("keydown-SHIFT",()=>this.dodge());
     this.input.keyboard.on("keydown-E",()=>this.interact());
@@ -193,7 +194,7 @@ export class WorldScene extends Phaser.Scene {
     if(this.boss.visible&&Phaser.Math.Distance.Between(this.boss.x,this.boss.y,this.player.x,this.player.y)<112)this.damageBoss(18+this.weaponBonus());
     this.soundFx(180,.07,"square");
   }
-  weaponBonus(){return ITEMS[this.state.equipment.weapon]?.attack||0;}
+  weaponBonus(){return (ITEMS[this.state.equipment.weapon]?.attack||0)+(this.state.player.skills?.power||0)*4;}
   damageEnemy(e,amount){
     e.setData("hp",e.getData("hp")-amount);e.setTint(0xffffff);this.time.delayedCall(100,()=>e.active&&e.clearTint());
     this.floatText(e.x,e.y-35,"-"+amount);
@@ -231,8 +232,8 @@ export class WorldScene extends Phaser.Scene {
   cast(){
     if(this.state.player.stamina<35){this.showToast("Недостаточно выносливости");return;}
     this.state.player.stamina-=35;this.soundFx(520,.16,"sine");
-    this.enemies.filter(e=>e.active&&Phaser.Math.Distance.Between(e.x,e.y,this.player.x,this.player.y)<155).forEach(e=>this.damageEnemy(e,28));
-    if(this.boss.visible&&Phaser.Math.Distance.Between(this.boss.x,this.boss.y,this.player.x,this.player.y)<170)this.damageBoss(30);
+    this.enemies.filter(e=>e.active&&Phaser.Math.Distance.Between(e.x,e.y,this.player.x,this.player.y)<155).forEach(e=>this.damageEnemy(e,28+(this.state.player.skills?.focus||0)*6));
+    if(this.boss.visible&&Phaser.Math.Distance.Between(this.boss.x,this.boss.y,this.player.x,this.player.y)<170)this.damageBoss(30+(this.state.player.skills?.focus||0)*6);
     const wave=this.add.circle(this.player.x,this.player.y,22,0x9de3bc,.25).setDepth(4000);
     this.tweens.add({targets:wave,scale:7,alpha:0,duration:450,onComplete:()=>wave.destroy()});
   }
@@ -255,7 +256,7 @@ export class WorldScene extends Phaser.Scene {
   }
   gainXp(amount){
     const p=this.state.player;p.xp+=amount;
-    while(p.xp>=p.level*65){p.xp-=p.level*65;p.level++;p.maxHp+=12;p.hp=p.maxHp;this.showToast("Новый уровень: "+p.level+" • Здоровье восстановлено");}
+    while(p.xp>=p.level*65){p.xp-=p.level*65;p.level++;p.skillPoints=(p.skillPoints||0)+1;p.maxHp+=12;p.hp=p.maxHp;this.showToast("Новый уровень: "+p.level+" • Получено очко навыка");}
     this.updateHud();
   }
   checkQuest(id){
@@ -270,6 +271,27 @@ export class WorldScene extends Phaser.Scene {
     const r=this.add.rectangle(x,y,w,38,0x2a4031,.98).setStrokeStyle(1,0x71896b).setScrollFactor(0).setDepth(6201).setInteractive();
     const t=this.add.text(x,y,label,{fontSize:"13px",color:"#efe5cb",fontFamily:"Georgia",align:"center",wordWrap:{width:w-16}}).setOrigin(.5).setScrollFactor(0).setDepth(6202);
     r.on("pointerdown",fn);this.panelButtons.add([r,t]);
+  }
+  renderSkills(){
+    this.panel="skills";this.panelText.setVisible(false);this.clearPanelButtons();
+    const p=this.state.player;p.skills ||= {power:0,vitality:0,focus:0};p.skillPoints ||= 0;
+    this.panelText.setText("ДРЕВО НАВЫКОВ\n\nОчки развития: "+p.skillPoints+"\nВыбери путь, который определит твой стиль боя.").setVisible(true);
+    const skills=[
+      {id:"power",name:"Сила клинка",desc:"+4 физического урона за ранг",max:5},
+      {id:"vitality",name:"Живучесть",desc:"+15 максимального здоровья за ранг",max:5},
+      {id:"focus",name:"Тихий свет",desc:"+6 магического урона за ранг",max:5}
+    ];
+    skills.forEach((sk,i)=>{
+      const rank=p.skills[sk.id]||0;
+      this.addPanelButton(sk.name+" · "+rank+"/"+sk.max+" · "+sk.desc,this.scale.height/2-35+i*50,()=>{
+        if(p.skillPoints<1||rank>=sk.max){this.showToast(rank>=sk.max?"Навык развит полностью.":"Нет очков развития.");return;}
+        p.skillPoints--;p.skills[sk.id]=rank+1;
+        if(sk.id==="vitality"){p.maxHp+=15;p.hp+=15;}
+        SaveSystem.save(this.state);this.updateHud();this.renderSkills();
+        this.showToast("Развит навык: "+sk.name);
+      });
+    });
+    this.addPanelButton("ЗАКРЫТЬ",this.scale.height/2+145,()=>this.closePanel());
   }
   openShop(){
     this.panel="shop";this.panelText.setVisible(false);this.clearPanelButtons();
@@ -321,6 +343,7 @@ export class WorldScene extends Phaser.Scene {
     this.panel=kind;this.clearPanelButtons();
     let text="";
     if(kind==="quests")text="ЖУРНАЛ ПУТИ\\n\\n"+QUESTS.map(q=>q.title+" — "+(this.state.quests[q.id]==="complete"?"ВЫПОЛНЕНО":q.text)+(q.id==="quiet-roots"?" ("+(this.state.progress.hunters||0)+"/3)":"")).join("\\n\\n")+"\\n\\nНажмите на панель или ESC, чтобы закрыть.";
+    if(kind==="skills"){this.renderSkills();return;}
     if(kind==="map")text="КАРТА ПЕПЕЛЬНОЙ ЧАЩИ\\n\\n✦ Вы — здесь, у лагеря Угасших.\\n≈ Ручей разделяет чащу на западную и восточную части.\\n◇ Рунический обелиск — восточнее переправы.\\n♜ Святилище Корней — северо-восток.\\n◎ Запечатанные врата — на юго-востоке.\\n\\nНеизведанные тропы скрыты туманом.";
     this.panelText.setText(text).setVisible(true);
   }
