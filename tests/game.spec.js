@@ -1008,3 +1008,24 @@ test('the northern guardian remains sealed until all regional objectives are com
   expect(result.sealRemoved).toBe(true);
   expect(result.afterUnlock).toBeLessThan(result.before);
 });
+
+
+test('the northern guardian escalates through three combat phases', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const phases = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    s.progress.shards = [0, 1, 2, 3];
+    s.progress.camps = [0, 1, 2];
+    s.checkBossSeal();
+    const boss = s.boss;
+    const initial = boss.bossPhase;
+    boss.hp = 330; s.updateNorthernBossPhase(boss);
+    const second = boss.bossPhase;
+    boss.hp = 120; s.updateNorthernBossPhase(boss);
+    return { initial, second, third: boss.bossPhase };
+  });
+  expect(phases).toEqual({ initial: 1, second: 2, third: 3 });
+});
