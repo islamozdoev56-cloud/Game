@@ -650,3 +650,27 @@ test('pagehide flushes the latest mobile progress immediately', async ({ page })
   expect(saved.playerX).toBeCloseTo(735, 0);
   expect(saved.playerY).toBeCloseTo(845, 0);
 });
+
+
+test('boss victory is saved and restored after a reload', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.boss.hp = 1;
+    s.defeatEnemy(s.boss);
+  });
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().ended)).toBe(true);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('echo-last-light-save')).bossDefeated)).toBe(true);
+
+  await page.reload();
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().ended)).toBe(true);
+  const restored = await page.evaluate(() => window.__ECHO_TEST__.state());
+  expect(restored.bossHp).toBe(0);
+  expect(restored.ended).toBe(true);
+});
