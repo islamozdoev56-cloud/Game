@@ -13,13 +13,14 @@ export class DungeonScene extends Phaser.Scene {
     this.makeTexture("dungeonHero",0x536e59,0xd7c18e);
     this.player=this.physics.add.sprite(150,1040,"dungeonHero").setDepth(1100).setCollideWorldBounds(true);
     this.player.body.setSize(22,22).setOffset(13,25);
+    this.physics.add.collider(this.player,this.walls);
     this.makeTexture("dungeonGuard",0x536f70,0xa6c8c0);
     this.makeTexture("dungeonWraith",0x584b70,0xb7a6df);
     this.foe(610,620,"dungeonGuard",58,9,55);
     this.foe(880,410,"dungeonWraith",44,11,82);
     this.foe(1130,760,"dungeonGuard",68,10,50);
     this.boss=this.physics.add.sprite(1480,300,"dungeonGuard").setScale(2.2).setDepth(1200);
-    this.boss.body.setSize(25,24).setOffset(12,26);
+    this.boss.body.setSize(25,24).setOffset(12,26);this.physics.add.collider(this.boss,this.walls);
     this.bossHp=260;this.bossPhase=1;this.bossAttackAt=0;this.bossActive=false;
     if(this.state.dungeon.bossDefeated){this.boss.destroy();this.boss=null;}
     this.cameras.main.startFollow(this.player,true,.08,.08);
@@ -37,12 +38,13 @@ export class DungeonScene extends Phaser.Scene {
   }
   drawDungeon(){
     const g=this.add.graphics();
+    this.walls=this.physics.add.staticGroup();
     g.fillStyle(0x182b2d);g.fillRect(0,0,1800,1250);
     for(let y=70;y<1210;y+=100)for(let x=70;x<1740;x+=100){
       g.fillStyle(((x+y)/100)%2?0x294244:0x233a3c,.8);g.fillRect(x,y,92,92);
       g.lineStyle(1,0x718c83,.12);g.strokeRect(x,y,92,92);
     }
-    const wall=(x,y,w,h)=>{g.fillStyle(0x52615b);g.fillRect(x,y,w,h);g.lineStyle(4,0x8c9b8c,.45);g.strokeRect(x,y,w,h);};
+    const wall=(x,y,w,h)=>{g.fillStyle(0x52615b);g.fillRect(x,y,w,h);g.lineStyle(4,0x8c9b8c,.45);g.strokeRect(x,y,w,h);const body=this.add.rectangle(x+w/2,y+h/2,w,h,0xffffff,0).setVisible(false);this.physics.add.existing(body,true);this.walls.add(body);};
     wall(0,0,1800,38);wall(0,1212,1800,38);wall(0,0,38,1250);wall(1762,0,38,1250);
     wall(420,230,38,400);wall(420,230,390,38);wall(810,230,38,190);
     wall(980,230,38,360);wall(980,590,340,38);
@@ -73,7 +75,7 @@ export class DungeonScene extends Phaser.Scene {
   }
   foe(x,y,key,hp,damage,speed){
     const e=this.physics.add.sprite(x,y,key).setDepth(y).setCollideWorldBounds(true);
-    e.body.setSize(24,22).setOffset(12,26);e.setData({hp,damage,speed,attackAt:0,alert:false});
+    e.body.setSize(24,22).setOffset(12,26);this.physics.add.collider(e,this.walls);e.setData({hp,damage,speed,attackAt:0,alert:false});
     this.foes.push(e);return e;
   }
   createHud(){

@@ -5,7 +5,7 @@ export const freshState = () => ({
   version: 1, player: { x: 420, y: 980, level: 1, xp: 0, hp: 100, maxHp: 100, stamina: 100, skillPoints: 0, gold: 35, emeralds: 0, diamonds: 0, kills: 0, skills: { power:0, vitality:0, focus:0 } },
   inventory: ["ashblade","mosscoat","redherb"], equipment: { weapon:"ashblade", armor:"mosscoat", relic:null },
   quests: { "first-light":"active", "quiet-roots":"active", "old-song":"active" },
-  progress: { hunters:0 }, opened:[], secrets:[], bossDefeated:false, discovered:["camp"], settings:{ music:0.35, sfx:0.7 }
+  progress: { hunters:0 }, opened:[], secrets:[], bossDefeated:false, dungeon:{bossDefeated:false,chestOpened:false,trapCount:0}, discovered:["camp"], settings:{ music:0.35, sfx:0.7 }
 });
 
 export const SaveSystem = {

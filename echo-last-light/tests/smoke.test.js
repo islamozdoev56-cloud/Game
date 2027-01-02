@@ -29,6 +29,7 @@ test("fresh save has player, inventory, quests and currencies", () => {
   assert.equal(typeof state.player.diamonds, "number");
   assert.equal(typeof state.player.skillPoints, "number");
   assert.deepEqual(state.player.skills, { power:0, vitality:0, focus:0 });
+  assert.deepEqual(state.dungeon, { bossDefeated:false, chestOpened:false, trapCount:0 });
 });
 
 test("save system persists and reloads valid state", () => {
