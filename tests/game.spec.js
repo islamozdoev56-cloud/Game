@@ -768,3 +768,34 @@ test('shadow hunter warns at a fixed target, performs a dash, and cleans up', as
   expect(result.lineRemoved).toBe(true);
   expect(result.markRemoved).toBe(true);
 });
+
+
+test('defeating the Shadow Hunter grants a saved side-quest reward', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const reward = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const before = s.coins;
+    s.defeatEnemy(s.shadowHunter);
+    const saved = JSON.parse(localStorage.getItem('echo-last-light-save'));
+    return {
+      defeated: s.shadowHunterDefeated,
+      coinsEarned: s.coins - before,
+      savedFlag: saved.shadowHunterDefeated
+    };
+  });
+  expect(reward).toEqual({ defeated: true, coinsEarned: 40, savedFlag: true });
+
+  await page.reload();
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const restored = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    return { defeated: s.shadowHunterDefeated, hunterExists: !!s.shadowHunter };
+  });
+  expect(restored).toEqual({ defeated: true, hunterExists: false });
+});
