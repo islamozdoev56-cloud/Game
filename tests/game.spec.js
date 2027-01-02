@@ -171,7 +171,14 @@ test('attacks, dash, and player-position save survive a reload', async ({ page }
   expect(dashVelocity.afterimages).toBe(1);
   expect(dashVelocity.invuln).toBeGreaterThan(0);
 
-  await page.evaluate(() => window.__ECHO_TEST__.scene().save());
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    // Persist a stable checkpoint, not the transient position during the dash.
+    s.player.body.setVelocity(0, 0);
+    s.dashingUntil = 0;
+    s.move = { x: 0, y: 0, lengthSq: () => 0 };
+    s.save();
+  });
   const savedPosition = await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('echo-last-light-save'));
     return { x: saved.playerX, y: saved.playerY };
