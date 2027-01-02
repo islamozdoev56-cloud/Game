@@ -749,3 +749,32 @@ test('isometric combat damages a nearby slime and records the kill', async ({ pa
   expect(result.alive).toBe(false);
   expect(result.kills).toBe(1);
 });
+
+
+test('defeated enemies drop collectible gold that persists in the save', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const enemy = s.enemies.getChildren().find(e => e.active && e.enemyType === 'stalker');
+    s.coins = 0;
+    s.defeatEnemy(enemy);
+    const drop = s.lootDrops.find(d => d.active);
+    const amount = drop?.amount || 0;
+    if (drop) {
+      s.player.setPosition(drop.x, drop.y);
+      s.player.body.reset(drop.x, drop.y);
+      s.update(1000, 16);
+    }
+    const saved = JSON.parse(localStorage.getItem('echo-last-light-save'));
+    return { amount, coins: s.coins, dropCount: s.lootDropCount, remaining: s.lootDrops.filter(d => d.active).length, savedCoins: saved?.coins };
+  });
+  expect(result.amount).toBeGreaterThanOrEqual(5);
+  expect(result.amount).toBeLessThanOrEqual(8);
+  expect(result.dropCount).toBe(1);
+  expect(result.coins).toBe(result.amount);
+  expect(result.remaining).toBe(0);
+  expect(result.savedCoins).toBe(result.amount);
+});
