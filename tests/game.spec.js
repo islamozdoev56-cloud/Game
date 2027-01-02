@@ -751,3 +751,36 @@ test('heavy attack consumes stamina, deals increased damage, and respects cooldo
   expect(result.rejectedWithoutStamina).toBe(true);
   expect(result.staminaUnchanged).toBe(true);
 });
+
+
+test('blocking reduces incoming damage and a timed parry staggers melee enemies', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const enemy = s.enemies.getChildren().find(e => e.active && !e.isBoss && e.enemyType === 'stalker');
+    s.hp = 100; s.stamina = 50; s.invuln = 0;
+    s.beginBlock('test');
+    const parried = s.hitPlayer(enemy);
+    const parry = { hp: s.hp, stamina: s.stamina, count: s.parryCount, cooldown: enemy.meleeCooldown };
+    s.endBlock('test');
+    s.hp = 100; s.stamina = 100; s.invuln = 0;
+    s.beginBlock('test'); s.blockStartedAt = s.time.now - 500;
+    const blocked = s.hitPlayer(enemy);
+    const guarded = { damage: 100-s.hp, stamina: s.stamina, blocked };
+    s.endBlock('test');
+    return { parried, parry, guarded, released: !s.blockHeld };
+  });
+  expect(result.parried).toBe(true);
+  expect(result.parry.hp).toBe(100);
+  expect(result.parry.stamina).toBe(62);
+  expect(result.parry.count).toBe(1);
+  expect(result.parry.cooldown).toBeGreaterThanOrEqual(1800);
+  expect(result.guarded.blocked).toBe(false);
+  expect(result.guarded.damage).toBe(2);
+  expect(result.guarded.stamina).toBe(82);
+  expect(result.released).toBe(true);
+});
