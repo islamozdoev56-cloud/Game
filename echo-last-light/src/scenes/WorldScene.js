@@ -136,8 +136,10 @@ export class WorldScene extends Phaser.Scene {
     this.scale.on("resize",()=>{this.cameras.main.setZoom(Math.min(1.15,this.scale.width/850));});
   }
   createTouchControls(){
+    if(this.touchControls){this.touchControls.forEach(o=>o.destroy());}
+    this.touchControls=[];
     const y=this.scale.height-88;
-    const make=(x,yy,label,fn)=>{const c=this.add.circle(x,yy,27,0x26392e,.8).setStrokeStyle(2,0x8c9c7a).setScrollFactor(0).setDepth(5500).setInteractive();this.add.text(x,yy,label,{fontSize:"12px",color:"#f2e8cc"}).setOrigin(.5).setScrollFactor(0).setDepth(5501);c.on("pointerdown",fn);return c;};
+    const make=(x,yy,label,fn)=>{const c=this.add.circle(x,yy,27,0x26392e,.8).setStrokeStyle(2,0x8c9c7a).setScrollFactor(0).setDepth(5500).setInteractive();const t=this.add.text(x,yy,label,{fontSize:"12px",color:"#f2e8cc"}).setOrigin(.5).setScrollFactor(0).setDepth(5501);this.touchControls.push(c,t);c.on("pointerdown",fn);return c;};
     this.touch={up:false,down:false,left:false,right:false};
     const left=this.scale.width<560?62:86;
     const set=(k,v)=>this.touch[k]=v;
@@ -147,6 +149,7 @@ export class WorldScene extends Phaser.Scene {
     const right=this.scale.width-58;
     make(right-94,y,"УДАР",()=>this.attack());make(right-32,y-52,"ШАГ",()=>this.dodge());make(right-32,y+12,"МАГ",()=>this.cast());
     make(right-98,y-58,"БЛОК",()=>{this.blocking=true;this.time.delayedCall(500,()=>this.blocking=false);});
+    if(!this.touchResizeBound){this.touchResizeBound=true;this.scale.on("resize",()=>{if(this.scene.isActive("World"))this.createTouchControls();});}
   }
   updateHud(){
     const p=this.state.player;
