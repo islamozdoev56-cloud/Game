@@ -46,3 +46,6 @@ Run the full existing browser test suite and report exact pass/fail counts. Fix 
 - Cleanup and lifecycle safety: 10
 - Automated tests and honest CI evidence: 20
 - Maintainability and minimal scope: 10
+
+## Baseline status at benchmark creation
+The shared starting commit's GitHub Pages deployment completed successfully, but its Validate workflow is failing before the benchmark task is attempted. The failure is in the pre-existing hexer test (`hexer warns along its target line before launching a dodgeable projectile`), whose `aimDot` assertion is unstable. Both implementations must report this baseline failure and may fix it only with a real, deterministic assertion; do not delete or skip the test. The benchmark score should distinguish baseline repair from new Shadow Hunter functionality.
