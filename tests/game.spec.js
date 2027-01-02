@@ -635,3 +635,39 @@ test('isometric combat damages a nearby slime and records the kill', async ({ pa
   expect(result.alive).toBe(false);
   expect(result.kills).toBe(1);
 });
+
+
+test('enemy loot drops gold and rolls emeralds and diamonds at the configured chances', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const enemy = s.enemies.getChildren().find(e => e.active && !e.isBoss);
+    enemy.hp = 1;
+    const originalRandom = Phaser.Math.Between;
+    const rolls = [25, 5];
+    Phaser.Math.Between = () => rolls.shift();
+    try { s.defeatEnemy(enemy); } finally { Phaser.Math.Between = originalRandom; }
+    const kinds = s.currencyDrops.map(drop => drop.kind).sort();
+    const amounts = Object.fromEntries(s.currencyDrops.map(drop => [drop.kind, drop.amount]));
+    s.currencyDrops.slice().forEach(drop => s.collectCurrencyDrop(drop));
+    const saved = JSON.parse(localStorage.getItem('echo-last-light-save'));
+    return { kinds, amounts, gold: s.coins, emeralds: s.emeralds, diamonds: s.diamonds,
+      savedGold: saved.coins, savedEmeralds: saved.emeralds, savedDiamonds: saved.diamonds,
+      remaining: s.currencyDrops.length };
+  });
+  expect(result.kinds).toEqual(['diamond', 'emerald', 'gold']);
+  expect(result.amounts.gold).toBe(5);
+  expect(result.amounts.emerald).toBe(1);
+  expect(result.amounts.diamond).toBe(1);
+  expect(result.gold).toBe(5);
+  expect(result.emeralds).toBe(1);
+  expect(result.diamonds).toBe(1);
+  expect(result.savedGold).toBe(5);
+  expect(result.savedEmeralds).toBe(1);
+  expect(result.savedDiamonds).toBe(1);
+  expect(result.remaining).toBe(0);
+});
