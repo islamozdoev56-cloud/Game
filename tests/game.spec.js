@@ -896,3 +896,59 @@ test('level-ups award skill points and all three skill branches affect gameplay 
   });
   expect(restored).toEqual({ level:4, skillPoints:0, weapon:1, light:1, heavy:1, attackPower:43 });
 });
+
+ 
+test('shadow hunter telegraphs a locked dash, can be dodged, hits once, and cleans up', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const dodge = s.spawn(s.player.x + 180, s.player.y, 80, false, 'shadow');
+    dodge.shadowCooldown = 0;
+    s.updateShadowHunter(dodge, 16, 180);
+    const warning = { state: dodge.shadowDash.state, visible: dodge.shadowDash.mark.active,
+      targetX: dodge.shadowDash.targetX, targetY: dodge.shadowDash.targetY };
+    s.player.setPosition(s.player.x - 150, s.player.y + 110);
+    s.player.body.reset(s.player.x, s.player.y);
+    s.updateShadowHunter(dodge, 620, 180);
+    const locked = { state: dodge.shadowDash.state, targetX: dodge.shadowDash.targetX,
+      targetY: dodge.shadowDash.targetY, markRemoved: !dodge.shadowDash.mark };
+    const hpAfterDodge = s.hp;
+
+    const hitter = s.spawn(s.player.x + 180, s.player.y, 80, false, 'shadow');
+    hitter.shadowCooldown = 0;
+    s.updateShadowHunter(hitter, 16, 180);
+    hitter.shadowDash.remaining = 0;
+    s.updateShadowHunter(hitter, 620, 180);
+    hitter.setPosition(s.player.x + 10, s.player.y);
+    hitter.body.reset(hitter.x, hitter.y);
+    s.invuln = 0;
+    const hpBeforeHit = s.hp;
+    s.updateShadowHunter(hitter, 16, 10);
+    const hpAfterHit = s.hp;
+    s.invuln = 0;
+    s.updateShadowHunter(hitter, 16, 10);
+    const hpAfterSecondFrame = s.hp;
+
+    const doomed = s.spawn(s.player.x + 170, s.player.y + 20, 80, false, 'shadow');
+    doomed.shadowCooldown = 0;
+    s.updateShadowHunter(doomed, 16, 170);
+    const warningMark = doomed.shadowDash.mark;
+    s.defeatEnemy(doomed);
+    return { warning, locked, hpAfterDodge, hpBeforeHit, hpAfterHit, hpAfterSecondFrame,
+      cleanup: !warningMark.active && doomed.shadowDash === null };
+  });
+
+  expect(result.warning).toMatchObject({ state: 'windup', visible: true });
+  expect(result.locked.state).toBe('dash');
+  expect(result.locked.targetX).toBe(result.warning.targetX);
+  expect(result.locked.targetY).toBe(result.warning.targetY);
+  expect(result.locked.markRemoved).toBe(true);
+  expect(result.hpAfterDodge).toBe(100);
+  expect(result.hpAfterHit).toBeLessThan(result.hpBeforeHit);
+  expect(result.hpAfterSecondFrame).toBe(result.hpAfterHit);
+  expect(result.cleanup).toBe(true);
+});
