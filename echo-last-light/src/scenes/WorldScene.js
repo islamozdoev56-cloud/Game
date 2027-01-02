@@ -102,6 +102,8 @@ export class WorldScene extends Phaser.Scene {
   }
   createActors(){
     this.mira=this.add.circle(370,970,15,0xd4a66f).setStrokeStyle(3,0x4c3a2a).setDepth(970).setInteractive();
+    this.merchant=this.add.circle(455,1070,15,0x8db6a0).setStrokeStyle(3,0x344c3d).setDepth(1070).setInteractive();
+    this.add.text(455,1040,"ОРЕН",{fontSize:"11px",color:"#d5e6c9",fontFamily:"Georgia"}).setOrigin(.5);
     this.add.text(370,940,"МИРА",{fontSize:"11px",color:"#f0d7a8",fontFamily:"Georgia"}).setOrigin(.5);
     this.chest=this.add.rectangle(570,1080,28,22,0x98683d).setStrokeStyle(3,0xd2ad69).setDepth(1080).setInteractive();
     this.add.text(570,1050,"СУНДУК",{fontSize:"10px",color:"#e0c995"}).setOrigin(.5);
@@ -123,6 +125,7 @@ export class WorldScene extends Phaser.Scene {
     this.createTouchControls();
     this.panelText=this.add.text(this.scale.width/2,this.scale.height/2,"",{fontFamily:"Georgia",fontSize:"16px",color:"#efe7cf",backgroundColor:"#101a14",padding:{x:22,y:18},align:"left",lineSpacing:8,wordWrap:{width:Math.min(420,this.scale.width-48)}}).setOrigin(.5).setScrollFactor(0).setDepth(6000).setVisible(false).setInteractive();
     this.panelText.on("pointerdown",()=>this.closePanel());
+    this.panelButtons=this.add.container(0,0).setScrollFactor(0).setDepth(6200);
     this.toast=this.add.text(this.scale.width/2,this.scale.height-78,"",{fontSize:"14px",color:"#f0dfb8",backgroundColor:"#17251c",padding:10}).setOrigin(.5).setScrollFactor(0).setDepth(6100).setAlpha(0);
     this.bossBar=this.add.text(this.scale.width/2,80,"",{fontSize:"14px",color:"#f2c7a6",backgroundColor:"#351e1b",padding:8}).setOrigin(.5).setScrollFactor(0).setDepth(5200).setVisible(false);
     this.scale.on("resize",()=>{this.cameras.main.setZoom(Math.min(1.15,this.scale.width/850));});
@@ -235,6 +238,7 @@ export class WorldScene extends Phaser.Scene {
   }
   interact(){
     const p=this.player;
+    if(Phaser.Math.Distance.Between(p.x,p.y,this.merchant.x,this.merchant.y)<90){this.openShop();return;}
     if(Phaser.Math.Distance.Between(p.x,p.y,this.mira.x,this.mira.y)<85){this.state.quests["first-light"]="complete";this.state.player.gold+=20;this.gainXp(35);this.showToast("Мира: «Свет не исчез. Он просто стал тише.» • Задание выполнено");this.checkQuest("first-light");}
     else if(Phaser.Math.Distance.Between(p.x,p.y,this.chest.x,this.chest.y)<75){
       if(!this.state.opened.includes("camp-chest")){this.state.opened.push("camp-chest");this.state.inventory.push("sunshard");this.state.player.gold+=25;this.showToast("Сундук открыт: Осколок тихого солнца и 25 золота.");this.chest.setFillStyle(0x4d4934);}else this.showToast("Сундук пуст.");
@@ -260,15 +264,66 @@ export class WorldScene extends Phaser.Scene {
   floatText(x,y,text){const t=this.add.text(x,y,text,{fontSize:"16px",fontStyle:"bold",color:"#f5d6a5",stroke:"#271e18",strokeThickness:3}).setDepth(6000);this.tweens.add({targets:t,y:y-38,alpha:0,duration:650,onComplete:()=>t.destroy()});}
   showToast(text){if(!this.toast)return;this.toast.setText(text).setAlpha(1);this.tweens.killTweensOf(this.toast);this.tweens.add({targets:this.toast,alpha:0,delay:2600,duration:500});}
   soundFx(freq,duration,type){try{const ctx=this.sound.context,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.value=.035;osc.connect(gain);gain.connect(ctx.destination);osc.start();gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);osc.stop(ctx.currentTime+duration);}catch{/* audio may be unavailable until gesture */}}
-  togglePanel(kind){
-    if(this.panel===kind){this.closePanel();return;}this.panel=kind;
+  clearPanelButtons(){this.panelButtons?.removeAll(true);}
+  addPanelButton(label,y,fn){
+    const w=Math.min(340,this.scale.width-70),x=this.scale.width/2;
+    const r=this.add.rectangle(x,y,w,38,0x2a4031,.98).setStrokeStyle(1,0x71896b).setScrollFactor(0).setDepth(6201).setInteractive();
+    const t=this.add.text(x,y,label,{fontSize:"13px",color:"#efe5cb",fontFamily:"Georgia",align:"center",wordWrap:{width:w-16}}).setOrigin(.5).setScrollFactor(0).setDepth(6202);
+    r.on("pointerdown",fn);this.panelButtons.add([r,t]);
+  }
+  openShop(){
+    this.panel="shop";this.panelText.setVisible(false);this.clearPanelButtons();
+    this.panelText.setText("ЛАВКА ОРЕНА\\n\\nТовары проверены дорогой. Покупки не возвращаются.").setVisible(true);
+    const offers=[
+      {id:"redherb",label:"Алый лист · 18 золота",cost:18,currency:"gold"},
+      {id:"ashblade",label:"Клинок дозорного · 55 золота",cost:55,currency:"gold"},
+      {id:"mosscoat",label:"Плащ следопыта · 48 золота",cost:48,currency:"gold"},
+      {id:"sunshard",label:"Осколок тихого солнца · 2 изумруда",cost:2,currency:"emeralds"}
+    ];
+    offers.forEach((o,i)=>this.addPanelButton(o.label,this.scale.height/2-55+i*45,()=>this.buyItem(o.id,o.cost,o.currency)));
+    this.addPanelButton("ЗАКРЫТЬ",this.scale.height/2+145,()=>this.closePanel());
+  }
+  buyItem(id,cost,currency){
     const p=this.state.player;
+    if((p[currency]||0)<cost){this.showToast(currency==="gold"?"Не хватает золота.":"Не хватает изумрудов.");return;}
+    p[currency]-=cost;this.state.inventory.push(id);SaveSystem.save(this.state);this.updateHud();
+    this.showToast("Куплено: "+ITEMS[id].name);
+  }
+  equipItem(id){
+    const item=ITEMS[id];if(!item)return;
+    const slot=item.type==="weapon"?"weapon":item.type==="armor"?"armor":item.type==="relic"?"relic":null;
+    if(!slot){this.useItem(id);return;}
+    this.state.equipment[slot]=id;SaveSystem.save(this.state);this.showToast("Экипировано: "+item.name);this.renderInventory();
+  }
+  useItem(id){
+    const item=ITEMS[id];if(!item||item.type!=="consumable")return;
+    const p=this.state.player;p.hp=Math.min(p.maxHp,p.hp+(item.heal||0));
+    const index=this.state.inventory.indexOf(id);if(index>=0)this.state.inventory.splice(index,1);
+    SaveSystem.save(this.state);this.updateHud();this.showToast("Использовано: "+item.name+" · здоровье "+Math.ceil(p.hp)+"/"+p.maxHp);this.renderInventory();
+  }
+  renderInventory(){
+    this.panel="inventory";this.panelText.setVisible(false);this.clearPanelButtons();
+    const eq=this.state.equipment;
+    const lines=["СУМКА ПУТНИКА","Оружие: "+(ITEMS[eq.weapon]?.name||"нет"),"Броня: "+(ITEMS[eq.armor]?.name||"нет"),"Реликвия: "+(ITEMS[eq.relic]?.name||"нет"),"Выбери предмет, чтобы экипировать или использовать."];
+    this.panelText.setText(lines.join("\\n")).setVisible(true);
+    const items=this.state.inventory.slice(0,8);
+    if(!items.length){this.addPanelButton("Сумка пуста",this.scale.height/2+12,()=>{});}
+    items.forEach((id,i)=>{
+      const item=ITEMS[id];if(!item)return;
+      const label=item.name+" · "+(item.type==="consumable"?"ИСПОЛЬЗОВАТЬ":item.type==="quest"?"КВЕСТОВЫЙ ПРЕДМЕТ":"ЭКИПИРОВАТЬ");
+      this.addPanelButton(label,this.scale.height/2-35+i*43,()=>this.equipItem(id));
+    });
+    this.addPanelButton("ЗАКРЫТЬ",this.scale.height/2+155,()=>this.closePanel());
+  }
+  togglePanel(kind){
+    if(this.panel===kind){this.closePanel();return;}
+    if(kind==="inventory"){this.renderInventory();return;}
+    this.panel=kind;this.clearPanelButtons();
     let text="";
-    if(kind==="inventory")text="СУМКА ПУТНИКА\n\n"+this.state.inventory.map(id=>{const i=ITEMS[id];return i?i.name+"  ·  "+i.description:id;}).join("\n\n")+"\n\nЭкипировка: "+(ITEMS[this.state.equipment.weapon]?.name||"нет")+" / "+(ITEMS[this.state.equipment.armor]?.name||"нет")+"\n\nНажмите на панель или ESC, чтобы закрыть.";
-    if(kind==="quests")text="ЖУРНАЛ ПУТИ\n\n"+QUESTS.map(q=>q.title+" — "+(this.state.quests[q.id]==="complete"?"ВЫПОЛНЕНО":q.text)+(q.id==="quiet-roots"?" ("+(this.state.progress.hunters||0)+"/3)":"")).join("\n\n")+"\n\nНажмите на панель или ESC, чтобы закрыть.";
-    if(kind==="map")text="КАРТА ПЕПЕЛЬНОЙ ЧАЩИ\n\n✦ Вы — здесь, у лагеря Угасших.\n≈ Ручей разделяет чащу на западную и восточную части.\n◇ Рунический обелиск — восточнее переправы.\n♜ Святилище Корней — северо-восток.\n◎ Запечатанные врата — на юго-востоке.\n\nНеизведанные тропы скрыты туманом.\n\nНажмите на панель или ESC, чтобы закрыть.";
+    if(kind==="quests")text="ЖУРНАЛ ПУТИ\\n\\n"+QUESTS.map(q=>q.title+" — "+(this.state.quests[q.id]==="complete"?"ВЫПОЛНЕНО":q.text)+(q.id==="quiet-roots"?" ("+(this.state.progress.hunters||0)+"/3)":"")).join("\\n\\n")+"\\n\\nНажмите на панель или ESC, чтобы закрыть.";
+    if(kind==="map")text="КАРТА ПЕПЕЛЬНОЙ ЧАЩИ\\n\\n✦ Вы — здесь, у лагеря Угасших.\\n≈ Ручей разделяет чащу на западную и восточную части.\\n◇ Рунический обелиск — восточнее переправы.\\n♜ Святилище Корней — северо-восток.\\n◎ Запечатанные врата — на юго-востоке.\\n\\nНеизведанные тропы скрыты туманом.";
     this.panelText.setText(text).setVisible(true);
   }
-  closePanel(){this.panel=null;this.panelText?.setVisible(false);}
+  closePanel(){this.panel=null;this.panelText?.setVisible(false);this.clearPanelButtons();}
   autosave(){if(this.state){this.state.player.x=this.player.x;this.state.player.y=this.player.y;SaveSystem.save(this.state);}}
 }
