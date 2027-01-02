@@ -37,3 +37,6 @@ GitHub Actions workflow `.github/workflows/echo-last-light-android.yml` авто
 
 ## Текущие ограничения
 Это ранняя вертикальная версия, а не завершённая RPG на десятки часов. Персонажи и декорации пока процедурно рисуются средствами Phaser; покадровые художественные спрайты, расширенные торговые/экипировочные интерфейсы, полноценная fog-of-war карта, дополнительные регионы, аудиотреки, полноценная прокачка дерева навыков и release-подпись Android ещё требуют разработки.
+
+
+Android build workflow is configured to run on pushes to this feature branch.
