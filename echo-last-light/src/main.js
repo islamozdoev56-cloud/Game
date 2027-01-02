@@ -14,4 +14,4 @@ const config = {
   input: { activePointers: 4 },
   scene: [MenuScene, WorldScene, DungeonScene]
 };
-new Phaser.Game(config);
+const game = new Phaser.Game(config);\n\n// Mobile lifecycle safety: pause while another app or screen is active.\ndocument.addEventListener("visibilitychange", () => {\n  const activeScenes = game.scene.getScenes(true);\n  if (document.hidden) {\n    activeScenes.forEach((scene) => scene.autosave?.());\n    activeScenes.forEach((scene) => scene.scene.pause());\n  } else {\n    activeScenes.forEach((scene) => scene.scene.resume());\n  }\n});
