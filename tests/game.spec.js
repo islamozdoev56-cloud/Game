@@ -708,3 +708,53 @@ test('collecting all four memory shards grants a one-time saved completion rewar
   });
   expect(restored).toEqual({ count: 4, coins: 34, claimed: true });
 });
+
+
+test('shadow hunter locks its telegraphed dash, can be dodged, hits once, and cleans up', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const e = s.shadowHunter;
+    s.movePlayer(600, 500);
+    e.setPosition(720, 500); e.body.reset(e.x, e.y);
+    const started = s.beginShadowDash(e);
+    const locked = { ...e.shadowTarget };
+    const warning = !!locked.line?.active && !!locked.mark?.active;
+    s.movePlayer(600, 650);
+    s.updateShadowHunter(e, 620, 120);
+    const dash = { ...e.shadowDash };
+    // Move away from the locked line before the charge reaches the player.
+    s.movePlayer(600, 800);
+    const hpBeforeDodge = s.hp;
+    s.updateShadowHunter(e, 16, 200);
+    const dodged = s.hp === hpBeforeDodge;
+    // Put the player directly in the charge path; the same dash may hit only once.
+    s.movePlayer(e.x + 12, e.y);
+    s.invuln = 0;
+    const beforeHit = s.hp;
+    s.updateShadowHunter(e, 16, 12);
+    const afterHit = s.hp;
+    s.updateShadowHunter(e, 16, 12);
+    const afterSecondCheck = s.hp;
+    // A fresh warning is removed when the enemy dies.
+    e.shadowDash = null; e.shadowWindup = 0;
+    s.beginShadowDash(e);
+    const line = e.shadowTarget.line, mark = e.shadowTarget.mark;
+    s.defeatEnemy(e);
+    return { started, warning, lockedX: locked.x, lockedY: locked.y, dash, dodged, beforeHit, afterHit, afterSecondCheck, lineClean: !line.active, markClean: !mark.active };
+  });
+  expect(result.started).toBe(true);
+  expect(result.warning).toBe(true);
+  expect(result.lockedX).toBe(600);
+  expect(result.lockedY).toBe(500);
+  expect(result.dash.vx).toBeLessThan(0);
+  expect(Math.abs(result.dash.vy)).toBeLessThan(0.01);
+  expect(result.dodged).toBe(true);
+  expect(result.afterHit).toBeLessThan(result.beforeHit);
+  expect(result.afterSecondCheck).toBe(result.afterHit);
+  expect(result.lineClean).toBe(true);
+  expect(result.markClean).toBe(true);
+});
