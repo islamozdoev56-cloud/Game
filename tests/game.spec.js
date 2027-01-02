@@ -527,6 +527,35 @@ test('melee enemies show a warning and miss if the player dodges away', async ({
   expect(result.count).toBe(1);
 });
 
+test('hexer warns along its target line before launching a dodgeable projectile', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const mage = s.enemies.getChildren().find(e => e.active && e.enemyType === 'hexer');
+    mage.setPosition(s.player.x + 120, s.player.y);
+    mage.body.reset(mage.x, mage.y);
+    const started = s.startHexerCast(mage);
+    const warning = !!s.mageCast?.line?.active && !!s.mageCast?.mark?.active;
+    const countBefore = s.enemyProjectiles.countActive(true);
+    const lockedTarget = { x: s.mageCast.targetX, y: s.mageCast.targetY };
+    s.player.setPosition(s.player.x, s.player.y - 100);
+    s.player.body.reset(s.player.x, s.player.y);
+    s.update(1000, 600);
+    const projectile = s.enemyProjectiles.getChildren().find(p => p.active);
+    return { started, warning, countBefore, countAfter: s.enemyProjectiles.countActive(true), targetX: lockedTarget.x, projectileVX: projectile?.body.velocity.x, projectileVY: projectile?.body.velocity.y, castCleared: s.mageCast === null };
+  });
+  expect(result.started).toBe(true);
+  expect(result.warning).toBe(true);
+  expect(result.countBefore).toBe(0);
+  expect(result.countAfter).toBe(1);
+  expect(result.projectileVX).toBeLessThan(0);
+  expect(result.projectileVY).toBeGreaterThan(0);
+  expect(result.castCleared).toBe(true);
+});
+
 test('isometric preview renders a diamond world and supports keyboard movement', async ({ page }) => {
   await page.goto('/?test=1');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
