@@ -676,10 +676,11 @@ test('boss victory is saved and restored after a reload', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
   await page.evaluate(() => window.__ECHO_TEST__.startGame());
-  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().ended)).toBe(true);
-  const restored = await page.evaluate(() => window.__ECHO_TEST__.state());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const restored = await page.evaluate(() => ({...window.__ECHO_TEST__.state(), gate: !!window.__ECHO_TEST__.scene().northernGate}));
   expect(restored.bossHp).toBe(0);
-  expect(restored.ended).toBe(true);
+  expect(restored.ended).toBe(false);
+  expect(restored.gate).toBe(true);
 });
 
 
@@ -943,4 +944,21 @@ test('Ashen Reach saves region location, shards and camp progress', async ({ pag
   expect(result.ashenY).toBe(620);
   expect(result.ashenShards).toContain(0);
   expect(result.ashenCamps).toContain(0);
+});
+
+
+test('the northern portal opens Ashen Reach and survives reloads', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.bossDefeated = true;
+    s.currentRegion = 'first';
+    s.save();
+    s.enterAshenReach();
+  });
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('echo-last-light-save')).currentRegion)).toBe('ashen_reach');
 });
