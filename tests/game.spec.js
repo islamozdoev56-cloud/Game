@@ -874,3 +874,19 @@ test('Ash Warden victory reveals the recovered memory epilogue', async ({ page }
   });
   expect(epilogue).toContain('Я пытался остановить короля');
 });
+
+
+test('defeating the Ash Warden grants a one-time saved boss reward', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const reward = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const before = s.coins;
+    s.defeatEnemy(s.boss);
+    const saved = JSON.parse(localStorage.getItem('echo-last-light-save'));
+    return { coins: s.coins - before, savedCoins: saved.coins - before, bossDefeated: saved.bossDefeated, ended: s.ended };
+  });
+  expect(reward).toEqual({ coins: 100, savedCoins: 100, bossDefeated: true, ended: true });
+});
