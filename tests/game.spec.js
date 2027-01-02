@@ -535,7 +535,7 @@ test('hexer warns along its target line before launching a dodgeable projectile'
   const result = await page.evaluate(() => {
     const s = window.__ECHO_TEST__.scene();
     const mage = s.enemies.getChildren().find(e => e.active && e.enemyType === 'hexer');
-    mage.setPosition(s.player.x + 120, s.player.y);
+    mage.setPosition(s.player.x + 120, s.player.y - 100);
     mage.body.reset(mage.x, mage.y);
     const started = s.startHexerCast(mage);
     const warning = !!s.mageCast?.line?.active && !!s.mageCast?.mark?.active;
