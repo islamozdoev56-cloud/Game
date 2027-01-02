@@ -108,12 +108,10 @@ class Game extends Phaser.Scene{
     this.add.text(W-70,H-88,'⚔',{fontSize:29}).setOrigin(.5).setScrollFactor(0).setDepth(22);
     this.add.circle(W-155,H-55,25,0x235a8d,.9).setStrokeStyle(2,0x8edfff).setScrollFactor(0).setDepth(20);
     this.add.text(W-155,H-55,'➤',{fontSize:20}).setOrigin(.5).setScrollFactor(0).setDepth(22);
-    this.add.circle(W-245,H-55,25,0x6a3b85,.92).setStrokeStyle(2,0xe0baff).setScrollFactor(0).setDepth(20).setInteractive().on('pointerdown',()=>this.useSkill());
+    this.add.circle(W-245,H-55,25,0x6a3b85,.92).setStrokeStyle(2,0xe0baff).setScrollFactor(0).setDepth(20);
     this.add.text(W-245,H-55,'✧',{fontSize:23}).setOrigin(.5).setScrollFactor(0).setDepth(22);
-    this.input.on('pointerdown',p=>{if(p.x<160&&p.y>H-190){this.joy.active=true;this.joy.id=p.id;this.setJoy(p)}else if(p.x>W-125&&p.y>H-150)this.attack();else if(p.x>W-200&&p.x<W-110&&p.y>H-100)this.dash()});
-    this.input.on('pointermove',p=>{if(this.joy.active&&p.id===this.joy.id)this.setJoy(p)});
-    const release=p=>{if(p.id===this.joy.id){this.joy.active=false;this.joy.x=this.joy.y=0;this.jk.setPosition(78,H-92)}};
-    this.input.on('pointerup',release);this.input.on('pointerupoutside',release);
+    this.input.addPointer(3);
+    this.bindChapterOneMultiTouch();
     this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,ESC');
     this.hud=this.add.text(14,12,'',{fontSize:14,color:'#fff',stroke:'#07101e',strokeThickness:4, lineSpacing:3, wordWrap:{width:245}}).setScrollFactor(0).setDepth(30);
     this.notice=this.add.text(W/2,H-160,'',{fontSize:14,color:'#fff2bf',align:'center',wordWrap:{width:360},stroke:'#151022',strokeThickness:4}).setScrollFactor(0).setOrigin(.5).setDepth(30);
@@ -258,6 +256,22 @@ class Game extends Phaser.Scene{
   this.player.setAlpha(.62);
   this.hint('УКЛОНЕНИЕ!');
   return true;
+ }
+ bindChapterOneMultiTouch(){
+  const canvas=this.game.canvas;canvas.style.touchAction='none';this.chapterPointers=new Map();
+  const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};};
+  const release=id=>{this.chapterPointers.delete(id);if(this.joy.id===id){this.joy.active=false;this.joy.id=null;this.joy.x=this.joy.y=0;this.jk.setPosition(78,H-92)}};
+  this._chDown=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();const p=point(e);this.chapterPointers.set(e.pointerId,p);try{canvas.setPointerCapture(e.pointerId)}catch{}
+   if(p.x<160&&p.y>H-190){if(!this.joy.active){this.joy.active=true;this.joy.id=e.pointerId;this.setJoy(p)}}
+   else if(p.x>W-118&&p.y>H-140)this.attack();
+   else if(p.x>W-195&&p.x<W-115&&p.y>H-100)this.dash();
+   else if(p.x>W-285&&p.x<W-205&&p.y>H-100)this.useSkill();
+   else if(p.x>W-112&&p.y>H-300&&p.y<H-205)this.interactPressed=true;
+  };
+  this._chMove=e=>{if(!this.chapterPointers.has(e.pointerId))return;e.preventDefault();const p=point(e);this.chapterPointers.set(e.pointerId,p);if(this.joy.active&&this.joy.id===e.pointerId)this.setJoy(p)};
+  this._chUp=e=>{e.preventDefault();release(e.pointerId)};this._chCancel=e=>release(e.pointerId);
+  canvas.addEventListener('pointerdown',this._chDown,{passive:false});canvas.addEventListener('pointermove',this._chMove,{passive:false});canvas.addEventListener('pointerup',this._chUp,{passive:false});canvas.addEventListener('pointercancel',this._chCancel);
+  this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{canvas.removeEventListener('pointerdown',this._chDown);canvas.removeEventListener('pointermove',this._chMove);canvas.removeEventListener('pointerup',this._chUp);canvas.removeEventListener('pointercancel',this._chCancel)});
  }
  setJoy(p){let dx=p.x-78,dy=p.y-(H-92),len=Math.min(34,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);this.joy.x=Math.cos(a)*len/34;this.joy.y=Math.sin(a)*len/34;this.jk.setPosition(78+this.joy.x*28,H-92+this.joy.y*28)}
   hint(t){this.notice.setText(t);this.noticeTime=3400}
