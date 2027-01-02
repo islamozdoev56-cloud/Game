@@ -1215,3 +1215,34 @@ test('mobile game canvas uses the full viewport without a boot panel', async ({ 
   expect(result.canvasWidth).toBeGreaterThan(result.viewportWidth * 0.95);
   expect(result.canvasHeight).toBeGreaterThan(result.viewportHeight * 0.95);
 });
+
+
+test('native multitouch keeps joystick active while attack is pressed with another finger', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    const canvas = s.game.canvas;
+    const rect = canvas.getBoundingClientRect();
+    const fire = (type,id,x,y) => {
+      const px=rect.left+x/480*rect.width, py=rect.top+y/800*rect.height;
+      canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',clientX:px,clientY:py,button:0}));
+    };
+    s.attackCD=0;
+    fire('pointerdown',41,78,708);
+    const joystickHeld = s.joy.active && s.joy.id===41;
+    fire('pointerdown',42,408,712);
+    const bothHeld = s.joy.active && s.joy.id===41 && s.attackCD===430;
+    fire('pointerup',42,408,712);
+    const joystickAfterAttackRelease = s.joy.active && s.joy.id===41;
+    fire('pointerup',41,78,708);
+    return {joystickHeld,bothHeld,joystickAfterAttackRelease,joystickReleased:!s.joy.active,remainingPointers:s.touchPointers.size};
+  });
+  expect(result.joystickHeld).toBe(true);
+  expect(result.bothHeld).toBe(true);
+  expect(result.joystickAfterAttackRelease).toBe(true);
+  expect(result.joystickReleased).toBe(true);
+  expect(result.remainingPointers).toBe(0);
+});
