@@ -452,6 +452,7 @@ class AshenReach extends Phaser.Scene{
  updateNorthernEnemy(e,dt){
   if(!e.active)return;
   if(e.frozenUntil>this.time.now){e.body.setVelocity(0,0);return}
+  if(e.typeName==='miniBoss'&&this.updateMiniBossAttack(e,dt))return;
   if(e===this.boss&&!this.bossSealOpen){e.body.setVelocity(0,0);return}
   const d=Phaser.Math.Distance.Between(e.x,e.y,this.player.x,this.player.y);
   e.attackCD=Math.max(0,e.attackCD-dt);
@@ -499,7 +500,7 @@ class AshenReach extends Phaser.Scene{
   if(type==='bomber'){parts.push(this.add.circle(0,-8,26,0xd65c45,.2).setStrokeStyle(3,0xffa27d),this.add.star(0,-8,8,5,13,0xffd0a1).setStrokeStyle(2,0xfff0d7))}
   if(type==='miniBoss'){parts.push(this.add.circle(0,-8,31,0xd66b55,.22).setStrokeStyle(3,0xffbb85),this.add.star(0,-42,5,7,17,0xffd49a).setStrokeStyle(2,0xffefcf))}
   if(type==='boss'){parts.push(this.add.ellipse(0,-45,82,24,0x8ddcff,.08).setStrokeStyle(4,0xb8edff,.9),this.add.triangle(-23,-35,-16,20,0,-13,15,20,0x536d8d),this.add.triangle(23,-35,-15,20,0,-13,16,20,0x536d8d),this.add.star(0,-8,6,7,17,0xe9fbff).setStrokeStyle(2,0x74d9ff),this.add.circle(0,-8,50,0x79cfff,.08).setStrokeStyle(2,0x9fe5ff,.55))}
-  const e=this.add.container(x,y,parts).setDepth(y);this.physics.add.existing(e);e.body.setSize(r*1.6,r*1.8);e.body.setCollideWorldBounds(true);e.hp=type==='boss'?520:type==='miniBoss'?280:type==='brute'||type==='bomber'?100:type==='frostling'?58:65;e.maxHp=e.hp;e.typeName=type;e.attackCD=Phaser.Math.Between(250,1100);e.bombFuse=0;this.enemies.add(e);return e
+  const e=this.add.container(x,y,parts).setDepth(y);this.physics.add.existing(e);e.body.setSize(r*1.6,r*1.8);e.body.setCollideWorldBounds(true);e.hp=type==='boss'?520:type==='miniBoss'?280:type==='brute'||type==='bomber'?100:type==='frostling'?58:65;e.maxHp=e.hp;e.typeName=type;e.attackCD=Phaser.Math.Between(250,1100);e.bombFuse=0;if(type==='miniBoss'){e.specialCooldown=900;e.specialState='';e.specialPattern=0}this.enemies.add(e);return e
  }
  castSourceNova(){
   if(this.skillCooldown>0){this.hint('Сфера Истока перезаряжается: '+(this.skillCooldown/1000).toFixed(1)+' сек.');return false}
@@ -649,11 +650,100 @@ class AshenReach extends Phaser.Scene{
   return hit;
  }
  updateNorthernBossPhase(e){const phase=e.hp<=e.maxHp*.3?3:e.hp<=e.maxHp*.65?2:1;if(e.bossPhase===phase)return;e.bossPhase=phase;if(e.list?.[1])e.list[1].setFillStyle(phase===3?0xffb7d1:phase===2?0x8db6dc:0x8ddcff);this.hint(phase===2?'Хранитель пробудился! Вторая фаза — он ускоряется.':'Хранитель раскалывает лёд! Финальная фаза началась.');this.cameras.main.shake(260,.003);this.updateHud()}
- attack(){if(this.attackCD>0)return;this.attackCD=430;this.enemies.getChildren().slice().forEach(e=>{if(!e.active||Phaser.Math.Distance.Between(this.player.x,this.player.y,e.x,e.y)>105)return;if(e===this.boss&&!this.bossSealOpen){this.hint('Хранитель защищён печатью. Собери 4 осколка и зажги 3 лагеря.');return}const dmg=this.stats.attackPower+(this.stats.weaponIndex||0)*8;e.hp-=dmg;if(e===this.boss)this.updateNorthernBossPhase(e);const t=this.add.text(e.x,e.y-40,'-'+dmg,{fontSize:15,color:'#fff0d0'}).setOrigin(.5).setDepth(200);this.tweens.add({targets:t,y:t.y-24,alpha:0,duration:420,onComplete:()=>t.destroy()});if(e.hp<=0)this.defeatNorthernEnemy(e)});this.updateHud();this.save()}
- update(t,dt){this.skillCooldown=Math.max(0,this.skillCooldown-dt);this.attackCD=Math.max(0,this.attackCD-dt);this.invuln=Math.max(0,this.invuln-dt);this.saveTimer+=dt;if(this.saveTimer>6000){this.saveTimer=0;this.save()}let x=(this.keys.D.isDown||this.keys.RIGHT.isDown?1:0)-(this.keys.A.isDown||this.keys.LEFT.isDown?1:0),y=(this.keys.S.isDown||this.keys.DOWN.isDown?1:0)-(this.keys.W.isDown||this.keys.UP.isDown?1:0);if(this.joy.active){x=this.joy.x;y=this.joy.y}const len=Math.hypot(x,y);if(len>.05){x/=Math.max(1,len);y/=Math.max(1,len);this.lastMove={x,y}}if(this.dodge.cooldown>0)this.dodge.cooldown=Math.max(0,this.dodge.cooldown-dt);if(this.dodge.active){this.dodge.remaining-=dt;this.player.body.setVelocity(this.dodge.vx,this.dodge.vy);if(this.dodge.remaining<=0){this.dodge.active=false;this.player.setAlpha(1)}}else if(len>.05){const slowed=(this.slowUntil&&this.time.now<this.slowUntil)?0.55:1;this.player.body.setVelocity(x*220*slowed,y*220*slowed)}else this.player.body.setVelocity(0,0);
+ attack(){
+  if(this.attackCD>0)return false;
+  this.comboStep=this.comboTimer>0?((this.comboStep||0)%3)+1:1;
+  this.comboTimer=780;this.attackCD=this.comboStep===3?590:350;
+  const multipliers=[1,1.22,1.65],dmg=Math.round((this.stats.attackPower+(this.stats.weaponIndex||0)*8)*multipliers[this.comboStep-1]);
+  const reach=this.comboStep===3?128:105,arc=this.lastMove||{x:1,y:0};
+  const slash=this.add.arc(this.player.x,this.player.y-12,reach*.72,-65,65,false,0x9feaff,.12).setStrokeStyle(this.comboStep===3?6:3,this.comboStep===3?0xffd36d:0x9feaff,.95).setDepth(205);
+  slash.rotation=Math.atan2(arc.y,arc.x);
+  this.tweens.add({targets:slash,alpha:0,scaleX:1.35,scaleY:1.35,duration:260,onComplete:()=>slash.destroy()});
+  let hits=0;
+  this.enemies.getChildren().slice().forEach(e=>{
+   if(!e.active)return;
+   const dx=e.x-this.player.x,dy=e.y-this.player.y,distance=Math.hypot(dx,dy);
+   if(distance>reach)return;
+   const facing=(dx*arc.x+dy*arc.y)/(distance||1);
+   if(facing<-.25)return;
+   if(e===this.boss&&!this.bossSealOpen){this.hint('Хранитель защищён печатью. Собери 4 осколка и зажги 3 лагеря.');return}
+   e.hp-=dmg;hits++;
+   const angle=Math.atan2(dy,dx),push=this.comboStep===3?420:150;
+   if(e.body)e.body.setVelocity(Math.cos(angle)*push,Math.sin(angle)*push);
+   if(e===this.boss)this.updateNorthernBossPhase(e);
+   const t=this.add.text(e.x,e.y-40,'-'+dmg,{fontSize:this.comboStep===3?20:15,color:this.comboStep===3?'#ffe08a':'#fff0d0',stroke:'#18202c',strokeThickness:3}).setOrigin(.5).setDepth(210);
+   this.tweens.add({targets:t,y:t.y-30,alpha:0,duration:440,onComplete:()=>t.destroy()});
+   if(e.hp<=0)this.defeatNorthernEnemy(e);
+  });
+  this.hint('КОМБО '+this.comboStep+'/3'+(this.comboStep===3?' · СИЛЬНЫЙ УДАР':'')+(hits?' · попаданий: '+hits:''));
+  this.updateHud();this.save();return true;
+ }
+ updateMiniBossAttack(e,dt){
+  e.specialCooldown=Math.max(0,(e.specialCooldown||0)-dt);
+  if(e.specialState==='slam'){
+   e.specialTimer-=dt;e.body.setVelocity(0,0);
+   e.specialMark?.setAlpha(.35+Math.abs(Math.sin(this.time.now*.025))*.5);
+   if(e.specialTimer<=0){
+    e.specialMark?.destroy();e.specialMark=null;
+    const d=Phaser.Math.Distance.Between(this.player.x,this.player.y,e.specialX,e.specialY);
+    const blast=this.add.circle(e.specialX,e.specialY,145,0xff784d,.35).setStrokeStyle(5,0xffc08d).setDepth(205);
+    this.tweens.add({targets:blast,alpha:0,scale:1.35,duration:320,onComplete:()=>blast.destroy()});
+    if(d<145&&this.invuln<=0)this.damagePlayer(28,'Удар Пепельного рыцаря!');
+    this.cameras.main.shake(180,.005);e.specialState='';e.specialCooldown=1700;
+   }
+   return true;
+  }
+  if(e.specialState==='dash'){
+   e.specialTimer-=dt;e.body.setVelocity(e.specialVX,e.specialVY);
+   if(e.specialTimer<=0){
+    e.body.setVelocity(0,0);
+    if(Phaser.Math.Distance.Between(this.player.x,this.player.y,e.x,e.y)<100&&this.invuln<=0)this.damagePlayer(23,'Рывок Пепельного рыцаря!');
+    e.specialState='';e.specialCooldown=2100;
+   }
+   return true;
+  }
+  if(e.specialState==='fan'){
+   e.specialTimer-=dt;e.body.setVelocity(0,0);
+   if(e.specialTimer<=0){
+    const base=Math.atan2(this.player.y-e.y,this.player.x-e.x);
+    [-.3,0,.3].forEach(offset=>this.fireMiniBossBolt(e,base+offset));
+    e.specialState='';e.specialCooldown=1900;
+   }
+   return true;
+  }
+  if(e.specialCooldown<=0){
+   const roll=(e.specialPattern||0)%3;e.specialPattern=(roll+1)%3;
+   if(roll===0){
+    e.specialState='slam';e.specialTimer=780;e.specialX=this.player.x;e.specialY=this.player.y;
+    e.specialMark=this.add.circle(e.specialX,e.specialY,145,0xff5d42,.16).setStrokeStyle(4,0xff9a70).setDepth(100);
+    this.hint('ПЕПЕЛЬНЫЙ РЫЦАРЬ: УДАР ПО ЗЕМЛЕ! ВЫЙДИ ИЗ КРУГА!');
+   }else if(roll===1){
+    const angle=Math.atan2(this.player.y-e.y,this.player.x-e.x);
+    e.specialState='dash';e.specialTimer=520;e.specialVX=Math.cos(angle)*570;e.specialVY=Math.sin(angle)*570;
+    this.hint('ПЕПЕЛЬНЫЙ РЫЦАРЬ ГОТОВИТ РЫВОК! УКЛОНИСЬ!');
+   }else{
+    e.specialState='fan';e.specialTimer=520;
+    this.hint('ПЕПЕЛЬНЫЙ РЫЦАРЬ СОБИРАЕТ ТРИ ОГНЕННЫХ СНАРЯДА!');
+   }
+   return true;
+  }
+  return false;
+ }
+ fireMiniBossBolt(e,angle){
+  const orb=this.add.circle(e.x,e.y-12,10,0xff9b63).setStrokeStyle(3,0xffe0b4).setDepth(205);
+  this.projectiles.push({orb,vx:Math.cos(angle)*290,vy:Math.sin(angle)*290,life:1800,damage:16,kind:'ash'});
+ }
+ damagePlayer(raw,message){
+  if(this.invuln>0)return false;
+  const armor=[0,.25,.45][this.stats.armorIndex]||0,damage=Math.max(1,Math.round(raw*(1-armor)));
+  this.stats.hp=Math.max(0,this.stats.hp-damage);this.invuln=850;this.hint(message+' −'+damage+' здоровья');this.updateHud();
+  if(!this.stats.hp){this.stats.hp=35;this.player.setPosition(500,500);this.player.body.reset(500,500);this.hint('Ты очнулся у северного портала.')}
+  this.save();return true;
+ }
+ update(t,dt){this.comboTimer=Math.max(0,(this.comboTimer||0)-dt);this.skillCooldown=Math.max(0,this.skillCooldown-dt);this.attackCD=Math.max(0,this.attackCD-dt);this.invuln=Math.max(0,this.invuln-dt);this.saveTimer+=dt;if(this.saveTimer>6000){this.saveTimer=0;this.save()}let x=(this.keys.D.isDown||this.keys.RIGHT.isDown?1:0)-(this.keys.A.isDown||this.keys.LEFT.isDown?1:0),y=(this.keys.S.isDown||this.keys.DOWN.isDown?1:0)-(this.keys.W.isDown||this.keys.UP.isDown?1:0);if(this.joy.active){x=this.joy.x;y=this.joy.y}const len=Math.hypot(x,y);if(len>.05){x/=Math.max(1,len);y/=Math.max(1,len);this.lastMove={x,y}}if(this.dodge.cooldown>0)this.dodge.cooldown=Math.max(0,this.dodge.cooldown-dt);if(this.dodge.active){this.dodge.remaining-=dt;this.player.body.setVelocity(this.dodge.vx,this.dodge.vy);if(this.dodge.remaining<=0){this.dodge.active=false;this.player.setAlpha(1)}}else if(len>.05){const slowed=(this.slowUntil&&this.time.now<this.slowUntil)?0.55:1;this.player.body.setVelocity(x*220*slowed,y*220*slowed)}else this.player.body.setVelocity(0,0);
   const px=this.player.x,py=this.player.y;for(const o of this.obstacles.getChildren()){if(o.active&&Math.abs(px-o.x)<28&&Math.abs(py-o.y)<30){this.player.body.setVelocity(0,0);this.player.setPosition(px-x*5,py-y*5);this.player.body.reset(this.player.x,this.player.y);break}}
   this.enemies.getChildren().forEach(e=>this.updateNorthernEnemy(e,dt));this.updateRuneTraps(dt);this.updateLoot();
-  this.projectiles=this.projectiles.filter(p=>{if(!p.orb.active)return false;p.life-=dt;p.orb.x+=p.vx*dt/1000;p.orb.y+=p.vy*dt/1000;if(p.life<=0){p.orb.destroy();return false}if(Phaser.Math.Distance.Between(this.player.x,this.player.y,p.orb.x,p.orb.y)<25&&this.invuln<=0){const armor=[0,.25,.45][this.stats.armorIndex]||0;this.stats.hp=Math.max(0,this.stats.hp-Math.max(1,Math.round(p.damage*(1-armor))));this.invuln=850;p.orb.destroy();if(p.slow)this.slowUntil=this.time.now+p.slow;this.hint(p.kind==='arrow'?'Стрела лучника попала!':p.kind==='frost'?'Ледяные осколки замедлили тебя!':'Снаряд заклинателя попал!');this.updateHud();if(!this.stats.hp){this.stats.hp=35;this.player.setPosition(500,500);this.player.body.reset(500,500);this.hint('Ты очнулся у портала. Здоровье восстановлено до 35.')}this.save();return false}return true});
+  this.projectiles=this.projectiles.filter(p=>{if(!p.orb.active)return false;p.life-=dt;p.orb.x+=p.vx*dt/1000;p.orb.y+=p.vy*dt/1000;if(p.life<=0){p.orb.destroy();return false}if(Phaser.Math.Distance.Between(this.player.x,this.player.y,p.orb.x,p.orb.y)<25&&this.invuln<=0){const armor=[0,.25,.45][this.stats.armorIndex]||0;this.stats.hp=Math.max(0,this.stats.hp-Math.max(1,Math.round(p.damage*(1-armor))));this.invuln=850;p.orb.destroy();if(p.slow)this.slowUntil=this.time.now+p.slow;this.hint(p.kind==='arrow'?'Стрела лучника попала!':p.kind==='frost'?'Ледяные осколки замедлили тебя!':p.kind==='ash'?'Огненный снаряд Пепельного рыцаря попал!':'Снаряд заклинателя попал!');this.updateHud();if(!this.stats.hp){this.stats.hp=35;this.player.setPosition(500,500);this.player.body.reset(500,500);this.hint('Ты очнулся у портала. Здоровье восстановлено до 35.')}this.save();return false}return true});
   this.shards.forEach(s=>{if(s.active&&Phaser.Math.Distance.Between(this.player.x,this.player.y,s.x,s.y)<48)this.collectNorthernShard(s)});if(this.noticeUntil&&this.time.now>this.noticeUntil)this.notice.setText('');if(Phaser.Math.Distance.Between(this.player.x,this.player.y,4300,6250)<210&&!this.progress.boss)this.hint('ХРАНИТЕЛЬ СЕВЕРНОГО ИСТОКА · ПОБЕДИ ЕГО');
  }
 }
