@@ -12,7 +12,8 @@ export const ITEMS = {
   mosscoat: { id:"mosscoat", name:"Плащ мшистого следопыта", type:"armor", defense:3, description:"Лёгкая ткань, пропитанная запахом дождя." },
   sunshard: { id:"sunshard", name:"Осколок тихого солнца", type:"relic", magic:4, description:"Реликвия, усиливающая свет внутри владельца." },
   redherb: { id:"redherb", name:"Алый лист", type:"consumable", heal:35, description:"Восстанавливает 35 здоровья." },
-  rootkey: { id:"rootkey", name:"Корневой ключ", type:"quest", description:"Ключ, сплетённый из живого дерева." }
+  rootkey: { id:"rootkey", name:"Корневой ключ", type:"quest", description:"Ключ, сплетённый из живого дерева." },
+tideheart: { id:"tideheart", name:"Сердце глубины", type:"relic", rarity:"epic", magic:8, description:"Реликвия затонувших королей. Усиливает магический урон." },
 };
 
 export const ENEMIES = {

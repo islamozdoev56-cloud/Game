@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { MenuScene } from "./scenes/MenuScene.js";
 import { WorldScene } from "./scenes/WorldScene.js";
+import { DungeonScene } from "./scenes/DungeonScene.js";
 import "./style.css";
 
 const config = {
@@ -11,6 +12,6 @@ const config = {
   render: { antialias: true, pixelArt: false, powerPreference: "high-performance" },
   physics: { default: "arcade", arcade: { debug: false } },
   input: { activePointers: 4 },
-  scene: [MenuScene, WorldScene]
+  scene: [MenuScene, WorldScene, DungeonScene]
 };
 new Phaser.Game(config);

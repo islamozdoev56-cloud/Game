@@ -259,7 +259,7 @@ export class WorldScene extends Phaser.Scene {
       if(!this.state.bossDefeated){this.boss.setVisible(true);this.boss.body.enable=true;this.boss.setData("active",true);this.bossBar.setVisible(true);this.bossName.setVisible(true);this.showToast("Корневой Страж: «Ты принёс сюда последний свет…»");}
       else this.showToast("Древние корни наконец умолкли.");
     } else if(Phaser.Math.Distance.Between(p.x,p.y,this.portal.x,this.portal.y)<95){
-      if(this.state.bossDefeated)this.showToast("Врата откликнулись. Следующий регион откроется в будущей главе.");
+      if(this.state.bossDefeated){SaveSystem.save(this.state);this.scene.start("Dungeon");return;}
       else this.showToast("Врата запечатаны. Сначала победите Корневого Стража.");
     } else this.showToast("Здесь пока нечего исследовать.");
     SaveSystem.save(this.state);this.updateHud();
