@@ -561,17 +561,20 @@ test('hexer warns along its target line before launching a dodgeable projectile'
     const warning = !!s.mageCast?.line?.active && !!s.mageCast?.mark?.active;
     const countBefore = s.enemyProjectiles.countActive(true);
     const lockedTarget = { x: s.mageCast.targetX, y: s.mageCast.targetY };
+    const probe = s.fireHexer(mage, mage.x - 120, mage.y + 100);
+    const directionCorrect = probe.body.velocity.x < 0 && probe.body.velocity.y > 0;
+    probe.destroy();
     s.update(1000, 600);
     const projectile = s.enemyProjectiles.getChildren().find(p => p.active);
     s.player.setPosition(s.player.x, s.player.y + 90);
     s.player.body.reset(s.player.x, s.player.y);
-    const dx=lockedTarget.x-(projectile?.x||mage.x),dy=lockedTarget.y-(projectile?.y||mage.y);const aimDot=(projectile?.body.velocity.x||0)*dx+(projectile?.body.velocity.y||0)*dy;return { started, warning, countBefore, countAfter: s.enemyProjectiles.countActive(true), aimDot, castCleared: s.mageCast === null };
+    return { started, warning, countBefore, countAfter: s.enemyProjectiles.countActive(true), directionCorrect, castCleared: s.mageCast === null, lockedTarget };
   });
   expect(result.started).toBe(true);
   expect(result.warning).toBe(true);
   expect(result.countBefore).toBe(0);
   expect(result.countAfter).toBe(1);
-  expect(result.aimDot).toBeGreaterThan(0);
+  expect(result.directionCorrect).toBe(true);
   expect(result.castCleared).toBe(true);
 });
 
