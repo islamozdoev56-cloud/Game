@@ -121,7 +121,7 @@ export class WorldScene extends Phaser.Scene {
     this.moneyText=this.add.text(24,78,"",{fontSize:"12px",color:"#e6d39c"});
     this.hud.add([panel,this.hpText,this.xpText,this.moneyText]);
     const btn=(x,label,fn)=>{const r=this.add.rectangle(x,34,72,34,0x263a2d,.92).setStrokeStyle(1,0x82936f).setScrollFactor(0).setDepth(5100).setInteractive();const t=this.add.text(x,34,label,{fontSize:"11px",color:"#f0e7ce"}).setOrigin(.5).setScrollFactor(0).setDepth(5101);r.on("pointerdown",fn);return [r,t];};
-    this.topButtons=[...btn(this.scale.width-230,"СУМКА",()=>this.togglePanel("inventory")),...btn(this.scale.width-150,"ЗАДАНИЯ",()=>this.togglePanel("quests")),...btn(this.scale.width-70,"КАРТА",()=>this.togglePanel("map"))];
+    this.topButtons=[...btn(this.scale.width-310,"НАВЫКИ",()=>this.togglePanel("skills")),...btn(this.scale.width-230,"СУМКА",()=>this.togglePanel("inventory")),...btn(this.scale.width-150,"ЗАДАНИЯ",()=>this.togglePanel("quests")),...btn(this.scale.width-70,"КАРТА",()=>this.togglePanel("map"))];
     this.updateHud();
     this.createTouchControls();
     this.panelText=this.add.text(this.scale.width/2,this.scale.height/2,"",{fontFamily:"Georgia",fontSize:"16px",color:"#efe7cf",backgroundColor:"#101a14",padding:{x:22,y:18},align:"left",lineSpacing:8,wordWrap:{width:Math.min(420,this.scale.width-48)}}).setOrigin(.5).setScrollFactor(0).setDepth(6000).setVisible(false).setInteractive();
@@ -240,11 +240,11 @@ export class WorldScene extends Phaser.Scene {
   interact(){
     const p=this.player;
     if(Phaser.Math.Distance.Between(p.x,p.y,this.merchant.x,this.merchant.y)<90){this.openShop();return;}
-    if(Phaser.Math.Distance.Between(p.x,p.y,this.mira.x,this.mira.y)<85){this.state.quests["first-light"]="complete";this.state.player.gold+=20;this.gainXp(35);this.showToast("Мира: «Свет не исчез. Он просто стал тише.» • Задание выполнено");this.checkQuest("first-light");}
+    if(Phaser.Math.Distance.Between(p.x,p.y,this.mira.x,this.mira.y)<85){if(this.state.quests["first-light"]!=="complete"){this.state.quests["first-light"]="complete";this.state.player.gold+=20;this.gainXp(35);this.showToast("Мира: «Свет не исчез. Он просто стал тише.» • Задание выполнено");}else this.showToast("Мира: «Береги огонь. Он помнит дорогу домой.»");}
     else if(Phaser.Math.Distance.Between(p.x,p.y,this.chest.x,this.chest.y)<75){
       if(!this.state.opened.includes("camp-chest")){this.state.opened.push("camp-chest");this.state.inventory.push("sunshard");this.state.player.gold+=25;this.showToast("Сундук открыт: Осколок тихого солнца и 25 золота.");this.chest.setFillStyle(0x4d4934);}else this.showToast("Сундук пуст.");
     } else if(Phaser.Math.Distance.Between(p.x,p.y,this.obelisk.x,this.obelisk.y)<85){
-      this.state.quests["old-song"]="complete";this.state.inventory.push("sunshard");this.gainXp(55);this.showToast("Руны вспыхнули. Вы услышали песню древнего камня.");
+      if(this.state.quests["old-song"]!=="complete"){this.state.quests["old-song"]="complete";this.state.inventory.push("sunshard");this.gainXp(55);this.showToast("Руны вспыхнули. Вы услышали песню древнего камня.");}else this.showToast("Руны тихо мерцают. Их песня уже вплетена в память.");
     } else if(Phaser.Math.Distance.Between(p.x,p.y,WORLD.boss.x,WORLD.boss.y)<260){
       if(!this.state.bossDefeated){this.boss.setVisible(true);this.boss.body.enable=true;this.boss.setData("active",true);this.bossBar.setVisible(true);this.bossName.setVisible(true);this.showToast("Корневой Страж: «Ты принёс сюда последний свет…»");}
       else this.showToast("Древние корни наконец умолкли.");
