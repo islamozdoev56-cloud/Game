@@ -982,3 +982,29 @@ test('Ashen Reach map and quest journal open and close cleanly', async ({ page }
   });
   expect(result).toEqual({ mapOpened: true, mapClosed: true, journalOpened: true, journalClosed: true, bossBar: true });
 });
+
+
+test('the northern guardian remains sealed until all regional objectives are complete', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    s.player.setPosition(4300, 6250);
+    s.player.body.reset(4300, 6250);
+    const before = s.boss.hp;
+    s.attack();
+    const sealedHp = s.boss.hp;
+    s.progress.shards = [0, 1, 2, 3];
+    s.progress.camps = [0, 1, 2];
+    s.checkBossSeal();
+    s.attackCD = 0;
+    s.attack();
+    return { sealedHp, before, open: s.bossSealOpen, sealRemoved: !s.bossSeal?.active, afterUnlock: s.boss.hp };
+  });
+  expect(result.sealedHp).toBe(result.before);
+  expect(result.open).toBe(true);
+  expect(result.sealRemoved).toBe(true);
+  expect(result.afterUnlock).toBeLessThan(result.before);
+});
