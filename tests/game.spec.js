@@ -831,3 +831,30 @@ test('eastern trail memory echo unlocks after the Shadow Hunter and persists', a
   });
   expect(restored).toEqual({ found: true, visible: false });
 });
+
+
+test('Ash Warden transitions through three combat phases with stronger ash attacks', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const phases = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const boss = s.boss;
+    const initial = { phase: boss.bossPhase, cooldown: s.bossAshCD };
+    boss.hp = boss.maxHp * 0.6;
+    s.updateAshBossPhase(boss);
+    const second = { phase: boss.bossPhase, tint: boss.baseTint, cooldown: s.bossAshCD };
+    boss.hp = boss.maxHp * 0.25;
+    s.updateAshBossPhase(boss);
+    const third = { phase: boss.bossPhase, tint: boss.baseTint, cooldown: s.bossAshCD };
+    return { initial, second, third };
+  });
+  expect(phases.initial.phase).toBe(1);
+  expect(phases.second.phase).toBe(2);
+  expect(phases.second.cooldown).toBeLessThan(phases.initial.cooldown);
+  expect(phases.third.phase).toBe(3);
+  expect(phases.third.tint).not.toBe(phases.second.tint);
+  expect(phases.third.cooldown).toBeLessThanOrEqual(phases.second.cooldown);
+});
