@@ -1246,3 +1246,56 @@ test('native multitouch keeps joystick active while attack is pressed with anoth
   expect(result.joystickReleased).toBe(true);
   expect(result.remainingPointers).toBe(0);
 });
+
+
+test('Ashen Reach elite enemies drop relics and rune traps allow a dodge window', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    const enemy = s.enemies.getChildren().find(e => e.active && e.typeName !== 'boss');
+    const promoted = s.promoteElite(enemy);
+    const eliteHp = enemy.maxHp;
+    const drop = s.dropLoot(enemy);
+    const lootType = drop.type;
+    const coinsBefore = s.stats.coins;
+    const xpBefore = s.stats.xp;
+    const powerBefore = s.stats.attackPower;
+    s.collectLoot(drop);
+    const relicReward = {
+      coins: s.stats.coins - coinsBefore,
+      xp: s.stats.xp - xpBefore,
+      power: s.stats.attackPower - powerBefore,
+      removed: !s.lootDrops.includes(drop)
+    };
+    const trap = s.runeTraps[0];
+    s.player.setPosition(trap.x, trap.y);
+    s.player.body.reset(trap.x, trap.y);
+    s.invuln = 0;
+    const hpBefore = s.stats.hp;
+    const hit = s.resolveRuneTrap(trap);
+    const hpAfter = s.stats.hp;
+    const trapDisabled = !trap.armed && trap.cooldown > 0;
+    const escapeTrap = s.runeTraps[1];
+    s.player.setPosition(escapeTrap.x + 180, escapeTrap.y);
+    s.player.body.reset(escapeTrap.x + 180, escapeTrap.y);
+    escapeTrap.armed = true;
+    const escaped = s.resolveRuneTrap(escapeTrap);
+    return {
+      promoted, eliteHp, lootType, relicReward,
+      trapCount: s.runeTraps.length, hit, trapDamage: hpBefore - hpAfter,
+      trapDisabled, escaped
+    };
+  });
+  expect(result.promoted).toBe(true);
+  expect(result.eliteHp).toBeGreaterThan(100);
+  expect(result.lootType).toBe('relic');
+  expect(result.relicReward).toEqual({ coins: 45, xp: 90, power: 2, removed: true });
+  expect(result.trapCount).toBe(5);
+  expect(result.hit).toBe(true);
+  expect(result.trapDamage).toBe(18);
+  expect(result.trapDisabled).toBe(true);
+  expect(result.escaped).toBe(false);
+});
