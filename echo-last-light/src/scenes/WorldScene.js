@@ -3,7 +3,7 @@ import { WORLD, ITEMS, ENEMIES, QUESTS } from "../data/content.js";
 import { SaveSystem, freshState } from "../systems/save.js";
 
 export class WorldScene extends Phaser.Scene {
-  constructor(){ super("World"); this.state=null; this.enemies=[]; this.effects=[]; this.attackAt=0; this.dodgeAt=0; this.blocking=false; this.panel=null; }
+  constructor(){ super("World"); this.state=null; this.enemies=[]; this.effects=[]; this.attackAt=0; this.dodgeAt=0; this.blocking=false; this.panel=null; this.comboStep=0; this.comboResetAt=0; }
   init(data){ this.fresh=!!data.fresh; }
   create(){
     this.state=this.fresh?freshState():SaveSystem.load();
@@ -119,7 +119,11 @@ export class WorldScene extends Phaser.Scene {
     this.hpText=this.add.text(24,30,"",{fontSize:"13px",color:"#f0d9c0"});
     this.xpText=this.add.text(24,54,"",{fontSize:"12px",color:"#c6d2b5"});
     this.moneyText=this.add.text(24,78,"",{fontSize:"12px",color:"#e6d39c"});
-    this.hud.add([panel,this.hpText,this.xpText,this.moneyText]);
+    this.hpTrack=this.add.rectangle(24,104,235,7,0x3b2421).setOrigin(0,0);
+    this.hpBar=this.add.rectangle(24,104,235,7,0xb85e50).setOrigin(0,0);
+    this.staminaTrack=this.add.rectangle(24,116,235,5,0x26372e).setOrigin(0,0);
+    this.staminaBar=this.add.rectangle(24,116,235,5,0x9dbb79).setOrigin(0,0);
+    this.hud.add([panel,this.hpText,this.xpText,this.moneyText,this.hpTrack,this.hpBar,this.staminaTrack,this.staminaBar]);
     const btn=(x,label,fn)=>{const r=this.add.rectangle(x,34,72,34,0x263a2d,.92).setStrokeStyle(1,0x82936f).setScrollFactor(0).setDepth(5100).setInteractive();const t=this.add.text(x,34,label,{fontSize:"11px",color:"#f0e7ce"}).setOrigin(.5).setScrollFactor(0).setDepth(5101);r.on("pointerdown",fn);return [r,t];};
     this.topButtons=[...btn(this.scale.width-310,"НАВЫКИ",()=>this.togglePanel("skills")),...btn(this.scale.width-230,"СУМКА",()=>this.togglePanel("inventory")),...btn(this.scale.width-150,"ЗАДАНИЯ",()=>this.togglePanel("quests")),...btn(this.scale.width-70,"КАРТА",()=>this.togglePanel("map"))];
     this.updateHud();
@@ -149,6 +153,8 @@ export class WorldScene extends Phaser.Scene {
     this.hpText.setText("ЗДОРОВЬЕ  "+Math.ceil(p.hp)+"/"+p.maxHp);
     this.xpText.setText("УРОВЕНЬ "+p.level+"   •   ОПЫТ "+p.xp+"/"+(p.level*65));
     this.moneyText.setText("◈ "+p.gold+"   ◆ "+p.emeralds+"   ✧ "+p.diamonds);
+    this.hpBar.width=235*Math.max(0,Math.min(1,p.hp/p.maxHp));
+    this.staminaBar.width=235*Math.max(0,Math.min(1,p.stamina/100));
   }
   update(_,delta){
     if(!this.player||this.panel) return;
@@ -188,11 +194,15 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({targets:ring,scale:1.55,alpha:0,duration:450,onComplete:()=>ring.destroy()});
   }
   attack(){
-    const now=this.time.now;if(now<this.attackAt||this.panel)return;this.attackAt=now+430;
-    this.player.setTint(0xffe6b0);this.time.delayedCall(130,()=>this.player.clearTint());
-    this.enemies.filter(e=>e.active&&Phaser.Math.Distance.Between(e.x,e.y,this.player.x,this.player.y)<82).forEach(e=>this.damageEnemy(e,22+this.weaponBonus()));
-    if(this.boss.visible&&Phaser.Math.Distance.Between(this.boss.x,this.boss.y,this.player.x,this.player.y)<112)this.damageBoss(18+this.weaponBonus());
-    this.soundFx(180,.07,"square");
+    const now=this.time.now;if(now<this.attackAt||this.panel)return;this.attackAt=now+390;
+    if(now>this.comboResetAt)this.comboStep=0;
+    this.comboStep=(this.comboStep%3)+1;this.comboResetAt=now+1050;
+    const multiplier=[1,1.25,1.65][this.comboStep-1];
+    this.player.setTint(this.comboStep===3?0xffd18a:0xffe6b0);this.time.delayedCall(130,()=>this.player?.active&&this.player.clearTint());
+    this.enemies.filter(e=>e.active&&Phaser.Math.Distance.Between(e.x,e.y,this.player.x,this.player.y)<88).forEach(e=>this.damageEnemy(e,Math.round((18+this.weaponBonus())*multiplier)));
+    if(this.boss.visible&&Phaser.Math.Distance.Between(this.boss.x,this.boss.y,this.player.x,this.player.y)<118)this.damageBoss(Math.round((16+this.weaponBonus())*multiplier));
+    if(this.comboStep===3)this.showToast("КОМБО · СИЛЬНЫЙ УДАР");
+    this.soundFx(this.comboStep===3?260:180,.07,this.comboStep===3?"sawtooth":"square");
   }
   weaponBonus(){return (ITEMS[this.state.equipment.weapon]?.attack||0)+(this.state.player.skills?.power||0)*4;}
   damageEnemy(e,amount){
