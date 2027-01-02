@@ -555,6 +555,30 @@ test('hexer warns along its target line before launching a dodgeable projectile'
   expect(result.castCleared).toBe(true);
 });
 
+test('brute enemy telegraphs a ground slam that can be dodged', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const brute = s.enemies.getChildren().find(e => e.active && e.enemyType === 'brute');
+    brute.setPosition(s.player.x + 45, s.player.y);
+    brute.body.reset(brute.x, brute.y);
+    const hp = s.hp;
+    s.beginBruteSlam(brute);
+    const warning = !!brute.bruteMark?.active && brute.bruteWindup > 0;
+    s.player.setPosition(s.player.x - 180, s.player.y);
+    s.player.body.reset(s.player.x, s.player.y);
+    s.update(1000, 700);
+    return { warning, hpBefore: hp, hpAfter: s.hp, cooldown: brute.bruteCooldown, markCleared: !brute.bruteMark?.active };
+  });
+  expect(result.warning).toBe(true);
+  expect(result.hpAfter).toBe(result.hpBefore);
+  expect(result.cooldown).toBeGreaterThan(0);
+  expect(result.markCleared).toBe(true);
+});
+
 test('isometric preview renders a diamond world and supports keyboard movement', async ({ page }) => {
   await page.goto('/?test=1');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
