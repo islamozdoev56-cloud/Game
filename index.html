@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#090d20" />
   <title>Эхо последнего света</title>
-  <link rel="stylesheet" href="./src/style.css" />
+  <link rel="stylesheet" href="./src/style.css?v=2" />
 </head>
 <body>
   <div id="game"><div id="boot" style="padding:24px;color:#e8e3ff;text-align:center;font:16px system-ui">Загрузка игрового движка…</div></div>
@@ -31,7 +31,7 @@
           settled = true;
           clearTimeout(timer);
           if (!window.Phaser) { if (fallbacks.length) load(fallbacks.shift(), fallbacks); else fail('Файл движка загрузился, но Phaser не найден ни в одном источнике.'); return; }
-          import('./src/main.js?v=5').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
+          import('./src/main.js?v=6').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
         };
         s.onerror = function () {
           if (settled) return;
