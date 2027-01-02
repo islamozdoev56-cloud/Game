@@ -508,7 +508,7 @@ if (new URLSearchParams(location.search).has('test')) {
     game,
     startAshen() { if (game.scene.isActive('menu')) game.scene.stop('menu'); if (game.scene.isActive('game')) game.scene.stop('game'); if (game.scene.isActive('ashen')) game.scene.stop('ashen'); game.scene.start('ashen'); },
     ashenScene() { return game.scene.getScene('ashen'); },
-    ashenState() { const s=game.scene.getScene('ashen'); return {active:!!s?.scene?.isActive(),worldW:s?.WORLD_W,worldH:s?.WORLD_H,enemies:s?.enemies?.getChildren().filter(e=>e.active).length,shards:s?.progress?.shards?.length||0,camps:s?.progress?.camps?.length||0}; },
+    ashenState() { const s=game.scene.getScene('ashen'); return {active:!!s?.scene?.isActive(),worldW:s?.WORLD_W,worldH:s?.WORLD_H,enemies:s?.enemies?.getChildren().filter(e=>e.active).length,shards:s?.shards?.length||0,camps:s?.camps?.length||0}; },
     startIsoPreview() { if (game.scene.isActive('menu')) game.scene.stop('menu'); if (game.scene.isActive('intro')) game.scene.stop('intro'); if (game.scene.isActive('game')) game.scene.stop('game'); game.scene.start('iso'); },
     startGame() {
       // Deterministic test entry: bypass menu/intro transitions and start gameplay directly.
