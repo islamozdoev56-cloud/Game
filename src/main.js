@@ -337,6 +337,8 @@ class Game extends Phaser.Scene{
 class AshenReach extends Phaser.Scene{
  constructor(){super('ashen')}
  create(){
+  // Four simultaneous pointers: movement + attack + dodge + interaction.
+  this.input.addPointer(3);
   this.WORLD_W=5200;this.WORLD_H=6920;this.physics.world.setBounds(0,0,this.WORLD_W,this.WORLD_H);this.cameras.main.setBounds(0,0,this.WORLD_W,this.WORLD_H);this.cameras.main.setBackgroundColor('#292d32');
   const rng=new Phaser.Math.RandomDataGenerator(['ashen-reach-2027']);this.add.rectangle(2600,3460,5200,6920,0x292d32).setDepth(-10);
   for(let i=0;i<1000;i++){const x=rng.between(20,5180),y=rng.between(20,6900),col=y<2300?0x514139:y<4600?0x315052:0x555966;this.add.ellipse(x,y,rng.between(12,40),rng.between(6,22),col,rng.real(.2,.5)).setDepth(-2)}
