@@ -890,3 +890,23 @@ test('defeating the Ash Warden grants a one-time saved boss reward', async ({ pa
   });
   expect(reward).toEqual({ coins: 100, savedCoins: 100, bossDefeated: true, ended: true });
 });
+
+
+test('Ash Warden entrance dialogue is shown once and persists', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const intro = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.triggerBossIntro();
+    const saved = JSON.parse(localStorage.getItem('echo-last-light-save'));
+    const line = s.children.list.find(o => o.type === 'Text' && String(o.text).includes('Ты принесёшь мне только пепел'));
+    s.triggerBossIntro();
+    return { seen: s.bossIntroSeen, saved: saved.bossIntroSeen, lineVisible: !!line?.active, textCount: s.children.list.filter(o => o.type === 'Text' && String(o.text).includes('Ты принесёшь мне только пепел')).length };
+  });
+  expect(intro.seen).toBe(true);
+  expect(intro.saved).toBe(true);
+  expect(intro.lineVisible).toBe(true);
+  expect(intro.textCount).toBe(1);
+});
