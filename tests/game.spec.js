@@ -720,7 +720,8 @@ test('shadow hunter warns at a fixed target, performs a dash, and cleans up', as
   const result = await page.evaluate(() => {
     const s = window.__ECHO_TEST__.scene();
     const e = s.shadowHunter;
-    s.movePlayer(600, 500);
+    const move = (x, y) => { s.player.setPosition(x, y); s.player.body.reset(x, y); };
+    move(600, 500);
     e.setPosition(720, 500);
     e.body.reset(e.x, e.y);
 
@@ -729,12 +730,12 @@ test('shadow hunter warns at a fixed target, performs a dash, and cleans up', as
     const warningVisible = e.shadowTarget.line.active && e.shadowTarget.mark.active;
 
     // Change the player's position after the warning: the hunter must retain the old target.
-    s.movePlayer(600, 650);
+    move(600, 650);
     s.updateShadowHunter(e, 620, 120);
     const dash = { ...e.shadowDash };
 
     // Trigger a collision and verify that one dash cannot damage twice.
-    s.movePlayer(e.x + 12, e.y);
+    move(e.x + 12, e.y);
     s.invuln = 0;
     const hpBefore = s.hp;
     s.updateShadowHunter(e, 16, 12);
