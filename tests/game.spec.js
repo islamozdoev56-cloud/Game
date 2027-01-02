@@ -1131,3 +1131,44 @@ test('northern dodge roll grants brief invulnerability and has a cooldown', asyn
   expect(result.ended).toBe(true);
   expect(result.alpha).toBe(1);
 });
+
+
+test('Ashen Reach includes expanded enemy classes and distinct ranged attacks', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    const counts = {};
+    s.enemies.getChildren().forEach(e => counts[e.typeName] = (counts[e.typeName] || 0) + 1);
+    const archer = s.enemies.getChildren().find(e => e.typeName === 'archer');
+    const frostling = s.enemies.getChildren().find(e => e.typeName === 'frostling');
+    archer.attackCD = 0;
+    s.fireNorthernShot(archer, 'arrow');
+    const arrow = s.projectiles[s.projectiles.length - 1];
+    const afterArrow = s.projectiles.length;
+    frostling.attackCD = 0;
+    s.fireNorthernShot(frostling, 'frost');
+    const frost = s.projectiles.slice(afterArrow);
+    const bomber = s.enemies.getChildren().find(e => e.typeName === 'bomber');
+    s.player.setPosition(bomber.x, bomber.y);
+    s.player.body.reset(bomber.x, bomber.y);
+    s.invuln = 0;
+    const hp = s.stats.hp;
+    s.explodeBomber(bomber);
+    return {
+      counts, arrow: { kind: arrow.kind, speed: Math.hypot(arrow.vx, arrow.vy), damage: arrow.damage },
+      frost: { count: frost.length, kind: frost[0].kind, slow: frost[0].slow },
+      bomberDamage: hp - s.stats.hp, bomberRemoved: !bomber.active
+    };
+  });
+  expect(result.counts.archer).toBeGreaterThanOrEqual(4);
+  expect(result.counts.frostling).toBeGreaterThanOrEqual(4);
+  expect(result.counts.bomber).toBeGreaterThanOrEqual(4);
+  expect(result.arrow.kind).toBe('arrow');
+  expect(result.arrow.speed).toBeGreaterThan(340);
+  expect(result.frost).toEqual({ count: 3, kind: 'frost', slow: 1800 });
+  expect(result.bomberDamage).toBe(26);
+  expect(result.bomberRemoved).toBe(true);
+});
