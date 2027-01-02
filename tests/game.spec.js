@@ -693,6 +693,29 @@ test('shadow hunter warning effects are removed when it dies', async ({ page }) 
   expect(result.inactive).toBe(true);
 });
 
+
+test('shadow hunter telegraph is cleaned up when the gameplay scene shuts down', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const hunter = s.enemies.getChildren().find(e => e.active && e.enemyType === 'shadow');
+    hunter.shadowCooldown = 0;
+    s.beginShadowDash(hunter);
+    window.__shadowCleanupRefs = { mark: hunter.shadowMark, line: hunter.shadowLine };
+    s.scene.stop();
+  });
+  await expect.poll(() => page.evaluate(() => !window.__ECHO_TEST__.game.scene.isActive('game'))).toBe(true);
+  const result = await page.evaluate(() => ({
+    markGone: !window.__shadowCleanupRefs.mark.active,
+    lineGone: !window.__shadowCleanupRefs.line.active
+  }));
+  expect(result.markGone).toBe(true);
+  expect(result.lineGone).toBe(true);
+});
+
 test('isometric preview renders a diamond world and supports keyboard movement', async ({ page }) => {
   await page.goto('/?test=1');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
