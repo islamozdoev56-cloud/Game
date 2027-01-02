@@ -635,3 +635,18 @@ test('isometric combat damages a nearby slime and records the kill', async ({ pa
   expect(result.alive).toBe(false);
   expect(result.kills).toBe(1);
 });
+
+test('pagehide flushes the latest mobile progress immediately', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  await page.evaluate(() => {
+    window.__ECHO_TEST__.movePlayer(735, 845);
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('echo-last-light-save')));
+  expect(saved.playerX).toBeCloseTo(735, 0);
+  expect(saved.playerY).toBeCloseTo(845, 0);
+});
