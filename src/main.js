@@ -356,8 +356,8 @@ class AshenReach extends Phaser.Scene{
   this.add.circle(500,500,48,0x6bbbe8,.18).setStrokeStyle(4,0xb7e8ff);this.add.text(500,425,'ВОЗВРАТ К РУИНАМ',{fontSize:13,color:'#d9efff',backgroundColor:'#182638',padding:6}).setOrigin(.5);
   this.hud=this.add.text(12,12,'',{fontSize:14,color:'#fff',stroke:'#07101e',strokeThickness:4}).setScrollFactor(0).setDepth(100);this.bossBarLabel=this.add.text(W/2,88,'ХРАНИТЕЛЬ СЕВЕРНОГО ИСТОКА',{fontSize:12,color:'#e6f4ff'}).setOrigin(.5).setScrollFactor(0).setDepth(100).setVisible(!!this.boss);this.bossBarBack=this.add.rectangle(W/2,108,246,9,0x101722,.95).setStrokeStyle(1,0x9ab5d0).setScrollFactor(0).setDepth(100).setVisible(!!this.boss);this.bossBarFill=this.add.rectangle(W/2-121,108,242,5,0x8ddcff).setOrigin(0,.5).setScrollFactor(0).setDepth(101).setVisible(!!this.boss);this.add.text(W-12,14,'КАРТА',{fontSize:12,color:'#fff',backgroundColor:'#26334f',padding:7}).setOrigin(1,0).setScrollFactor(0).setDepth(120).setInteractive().on('pointerdown',()=>this.toggleRegionMap());this.add.text(W-12,52,'ЗАДАНИЯ',{fontSize:12,color:'#fff',backgroundColor:'#26334f',padding:7}).setOrigin(1,0).setScrollFactor(0).setDepth(120).setInteractive().on('pointerdown',()=>this.toggleRegionQuests());this.notice=this.add.text(240,730,'',{fontSize:13,color:'#fff0c8',align:'center'}).setOrigin(.5).setScrollFactor(0).setDepth(100);
   this.joy={active:false,id:null,x:0,y:0};this.add.circle(78,708,46,0x10182c,.65).setStrokeStyle(2,0xb6d5ef,.7).setScrollFactor(0).setDepth(110);this.joyKnob=this.add.circle(78,708,20,0x91b6d6,.8).setScrollFactor(0).setDepth(111);this.add.circle(408,712,38,0x5831a5,.9).setStrokeStyle(3,0xd9b7ff).setScrollFactor(0).setDepth(110);this.add.text(408,712,'⚔',{fontSize:28}).setOrigin(.5).setScrollFactor(0).setDepth(111);
-  this.dodgeButton=this.add.circle(326,712,31,0x236b79,.94).setStrokeStyle(3,0x9ceeff).setScrollFactor(0).setDepth(110);this.add.text(326,712,'↗',{fontSize:25,color:'#e6fbff'}).setOrigin(.5).setScrollFactor(0).setDepth(111);this.input.on('pointerdown',p=>{if(p.x<160&&p.y>610){this.joy.active=true;this.joy.id=p.id;this.setJoy(p)}else if(p.x>365&&p.y>640)this.attack();else if(p.x>285&&p.x<365&&p.y>650)this.startDodge()});this.input.on('pointermove',p=>{if(this.joy.active&&p.id===this.joy.id)this.setJoy(p)});const release=p=>{if(p.id===this.joy.id){this.joy.active=false;this.joy.x=this.joy.y=0;this.joyKnob.setPosition(78,708)}};this.input.on('pointerup',release);this.input.on('pointerupoutside',release);
-  const use=this.add.circle(240,710,29,0x80622c,.96).setStrokeStyle(3,0xffdf9a).setScrollFactor(0).setDepth(110).setInteractive();this.add.text(240,710,'E',{fontSize:19,color:'#fff3d4'}).setOrigin(.5).setScrollFactor(0).setDepth(111);use.on('pointerdown',()=>this.interact());this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,E,SHIFT');this.input.keyboard.on('keydown-SPACE',()=>this.attack());this.input.keyboard.on('keydown-SHIFT',()=>this.startDodge());this.dodge={active:false,remaining:0,cooldown:0,vx:0,vy:0};this.lastMove={x:1,y:0};this.input.keyboard.on('keydown-E',()=>this.interact());this.attackCD=0;this.invuln=0;this.saveTimer=0;this.updateHud();this.hint('Северные пустоши: четыре осколка, три лагеря и Хранитель Истока.');
+  this.dodgeButton=this.add.circle(326,712,31,0x236b79,.94).setStrokeStyle(3,0x9ceeff).setScrollFactor(0).setDepth(110);this.add.text(326,712,'↗',{fontSize:25,color:'#e6fbff'}).setOrigin(.5).setScrollFactor(0).setDepth(111);this.bindNativeMultiTouch();
+  const use=this.add.circle(240,710,29,0x80622c,.96).setStrokeStyle(3,0xffdf9a).setScrollFactor(0).setDepth(110).setInteractive();this.add.text(240,710,'E',{fontSize:19,color:'#fff3d4'}).setOrigin(.5).setScrollFactor(0).setDepth(111);use.disableInteractive();this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,E,SHIFT');this.input.keyboard.on('keydown-SPACE',()=>this.attack());this.input.keyboard.on('keydown-SHIFT',()=>this.startDodge());this.dodge={active:false,remaining:0,cooldown:0,vx:0,vy:0};this.lastMove={x:1,y:0};this.input.keyboard.on('keydown-E',()=>this.interact());this.attackCD=0;this.invuln=0;this.saveTimer=0;this.updateHud();this.hint('Северные пустоши: четыре осколка, три лагеря и Хранитель Истока.');
  }
  fireNorthernShot(e,kind){
   const angle=Math.atan2(this.player.y-e.y,this.player.x-e.x);
@@ -428,6 +428,50 @@ class AshenReach extends Phaser.Scene{
   if(type==='bomber'){parts.push(this.add.circle(0,-8,26,0xd65c45,.2).setStrokeStyle(3,0xffa27d),this.add.star(0,-8,8,5,13,0xffd0a1).setStrokeStyle(2,0xfff0d7))}
   if(type==='boss'){parts.push(this.add.ellipse(0,-45,82,24,0x8ddcff,.08).setStrokeStyle(4,0xb8edff,.9),this.add.triangle(-23,-35,-16,20,0,-13,15,20,0x536d8d),this.add.triangle(23,-35,-15,20,0,-13,16,20,0x536d8d),this.add.star(0,-8,6,7,17,0xe9fbff).setStrokeStyle(2,0x74d9ff),this.add.circle(0,-8,50,0x79cfff,.08).setStrokeStyle(2,0x9fe5ff,.55))}
   const e=this.add.container(x,y,parts).setDepth(y);this.physics.add.existing(e);e.body.setSize(r*1.6,r*1.8);e.body.setCollideWorldBounds(true);e.hp=type==='boss'?520:type==='brute'||type==='bomber'?100:type==='frostling'?58:65;e.maxHp=e.hp;e.typeName=type;e.attackCD=Phaser.Math.Between(250,1100);e.bombFuse=0;this.enemies.add(e);return e
+ }
+ bindNativeMultiTouch(){
+  const canvas=this.game.canvas;
+  this.touchPointers=new Map();
+  canvas.style.touchAction='none';
+  const point=e=>{
+   const r=canvas.getBoundingClientRect();
+   return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height,id:e.pointerId};
+  };
+  const release=id=>{
+   this.touchPointers.delete(id);
+   if(this.joy.id===id){
+    this.joy.active=false;this.joy.id=null;this.joy.x=this.joy.y=0;
+    this.joyKnob.setPosition(78,708);
+   }
+  };
+  this._nativePointerDown=e=>{
+   if(e.pointerType==='mouse'&&e.button!==0)return;
+   e.preventDefault();
+   const p=point(e);this.touchPointers.set(e.pointerId,p);
+   try{canvas.setPointerCapture(e.pointerId)}catch{}
+   if(p.x<160&&p.y>610){
+    if(!this.joy.active){this.joy.active=true;this.joy.id=e.pointerId;this.setJoy(p)}
+   }else if(p.x>365&&p.y>640)this.attack();
+   else if(p.x>285&&p.x<365&&p.y>650)this.startDodge();
+   else if(p.x>205&&p.x<275&&p.y>670)this.interact();
+  };
+  this._nativePointerMove=e=>{
+   if(!this.touchPointers.has(e.pointerId))return;
+   e.preventDefault();const p=point(e);this.touchPointers.set(e.pointerId,p);
+   if(this.joy.active&&this.joy.id===e.pointerId)this.setJoy(p);
+  };
+  this._nativePointerUp=e=>{e.preventDefault();release(e.pointerId)};
+  this._nativePointerCancel=e=>release(e.pointerId);
+  canvas.addEventListener('pointerdown',this._nativePointerDown,{passive:false});
+  canvas.addEventListener('pointermove',this._nativePointerMove,{passive:false});
+  canvas.addEventListener('pointerup',this._nativePointerUp,{passive:false});
+  canvas.addEventListener('pointercancel',this._nativePointerCancel,{passive:false});
+  this.events.once('shutdown',()=>{
+   canvas.removeEventListener('pointerdown',this._nativePointerDown);
+   canvas.removeEventListener('pointermove',this._nativePointerMove);
+   canvas.removeEventListener('pointerup',this._nativePointerUp);
+   canvas.removeEventListener('pointercancel',this._nativePointerCancel);
+  });
  }
  setJoy(p){const dx=p.x-78,dy=p.y-708,len=Math.max(1,Math.hypot(dx,dy)),m=Math.min(34,len);this.joy.x=dx/len*Math.min(1,len/18);this.joy.y=dy/len*Math.min(1,len/18);this.joyKnob.setPosition(78+dx/len*m,708+dy/len*m)}
  hint(t){this.notice.setText(t);this.noticeUntil=this.time.now+3200}
