@@ -678,12 +678,18 @@ test('shadow hunter warning effects are removed when it dies', async ({ page }) 
     hunter.shadowCooldown = 0;
     s.beginShadowDash(hunter);
     const existed = !!hunter.shadowMark?.active && !!hunter.shadowLine?.active;
+    hunter.shadowWindup = 1;
+    s.update(1000, 16);
+    s.update(1016, 16);
+    const trailsCreated = (hunter.shadowAfterimages||[]).some(g => g.active);
     s.defeatEnemy(hunter);
-    return { existed, markGone: !hunter.shadowMark?.active, lineGone: !hunter.shadowLine?.active, inactive: !hunter.active };
+    return { existed, trailsCreated, markGone: !hunter.shadowMark?.active, lineGone: !hunter.shadowLine?.active, trailsGone: !(hunter.shadowAfterimages||[]).some(g => g.active), inactive: !hunter.active };
   });
   expect(result.existed).toBe(true);
+  expect(result.trailsCreated).toBe(true);
   expect(result.markGone).toBe(true);
   expect(result.lineGone).toBe(true);
+  expect(result.trailsGone).toBe(true);
   expect(result.inactive).toBe(true);
 });
 
