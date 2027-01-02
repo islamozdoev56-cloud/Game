@@ -718,3 +718,36 @@ test('emerald elixirs and the one-time diamond rune are usable and persist', asy
   });
   expect(restored).toEqual({ hp: 95, emeralds: 0, diamonds: 0, attackPower: 32, runeOwned: true });
 });
+
+
+test('heavy attack consumes stamina, deals increased damage, and respects cooldown', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const enemy = s.enemies.getChildren().find(e => e.active && !e.isBoss);
+    enemy.setPosition(s.player.x + 55, s.player.y);
+    enemy.body.reset(enemy.x, enemy.y);
+    enemy.hp = 200;
+    const before = enemy.hp;
+    const used = s.heavyAttack();
+    const after = enemy.hp;
+    const staminaAfter = s.stamina;
+    const blockedByCooldown = !s.heavyAttack();
+    s.heavyAttackCD = 0;
+    s.stamina = 20;
+    const rejectedWithoutStamina = !s.heavyAttack();
+    return { used, before, after, staminaAfter, blockedByCooldown,
+      rejectedWithoutStamina, staminaUnchanged: s.stamina === 20 };
+  });
+  expect(result.used).toBe(true);
+  expect(result.after).toBeLessThan(result.before);
+  expect(result.before-result.after).toBe(52);
+  expect(result.staminaAfter).toBe(65);
+  expect(result.blockedByCooldown).toBe(true);
+  expect(result.rejectedWithoutStamina).toBe(true);
+  expect(result.staminaUnchanged).toBe(true);
+});
