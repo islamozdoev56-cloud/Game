@@ -165,9 +165,11 @@ test('attacks, dash, and player-position save survive a reload', async ({ page }
     const s = window.__ECHO_TEST__.scene();
     s.move = { x: 1, y: 0, lengthSq: () => 1 };
     s.dash();
-    return s.player.body.velocity.x;
+    return { velocity: s.player.body.velocity.x, afterimages: s.dashAfterimageCount, invuln: s.invuln };
   });
-  expect(dashVelocity).toBeGreaterThan(300);
+  expect(dashVelocity.velocity).toBeGreaterThan(300);
+  expect(dashVelocity.afterimages).toBe(1);
+  expect(dashVelocity.invuln).toBeGreaterThan(0);
 
   await page.evaluate(() => window.__ECHO_TEST__.scene().save());
   const savedPosition = await page.evaluate(() => {
