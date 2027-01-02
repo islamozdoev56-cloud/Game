@@ -132,7 +132,8 @@ class Game extends Phaser.Scene{
     this.add.text(W-170,18,'КАРТА',{fontSize:13,color:'#fff',backgroundColor:'#26334f',padding:9}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.toggleMap());
     this.add.text(W-92,18,'🎒',{fontSize:22,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.toggleInventory());
     this.add.text(W-18,18,'Ⅱ',{fontSize:22,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.pausedGame?this.resumeGame():this.pauseGame());
-    this.add.text(W-18,66,'ЗАДАНИЯ',{fontSize:12,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.toggleQuests());\n    if(this.bossDefeated)this.time.delayedCall(0,()=>this.end(true));
+    this.add.text(W-18,66,'ЗАДАНИЯ',{fontSize:12,color:'#fff',backgroundColor:'#26334f',padding:8}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.toggleQuests());
+    if(this.bossDefeated)this.time.delayedCall(0,()=>this.end(true));
   }
   buildNaturalWorld(){
     // Procedural ground dressing inspired by the Java prototype, kept lightweight for phones.
