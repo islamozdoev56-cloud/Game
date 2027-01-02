@@ -858,3 +858,19 @@ test('Ash Warden transitions through three combat phases with stronger ash attac
   expect(phases.third.tint).not.toBe(phases.second.tint);
   expect(phases.third.cooldown).toBeLessThanOrEqual(phases.second.cooldown);
 });
+
+
+test('Ash Warden victory reveals the recovered memory epilogue', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const epilogue = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.npcTruthKnown = true;
+    s.hunterEchoFound = true;
+    s.end(true);
+    return s.children.list.filter(o => o.type === 'Text').map(o => String(o.text)).find(t => t.includes('последний голос Стража')) || '';
+  });
+  expect(epilogue).toContain('Я пытался остановить короля');
+});
