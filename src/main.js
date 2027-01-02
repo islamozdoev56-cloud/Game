@@ -116,7 +116,7 @@ class Game extends Phaser.Scene{
     this.hud=this.add.text(14,12,'',{fontSize:14,color:'#fff',stroke:'#07101e',strokeThickness:4, lineSpacing:3, wordWrap:{width:245}}).setScrollFactor(0).setDepth(30);
     this.notice=this.add.text(W/2,H-160,'',{fontSize:14,color:'#fff2bf',align:'center',wordWrap:{width:360},stroke:'#151022',strokeThickness:4}).setScrollFactor(0).setOrigin(.5).setDepth(30);
     this.bossLabel=this.add.text(W/2,65,'СТРАЖ ПЕПЛА',{fontSize:15,color:'#f4d8ff'}).setOrigin(.5).setScrollFactor(0).setDepth(30).setVisible(false);
-    this.autosaveCD=0;this.hudUpdate();this.hint('Найди осколки света и доберись до Стража Пепла.');
+    this.autosaveCD=0;this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{this.enemies?.getChildren().forEach(e=>this.clearShadowEffects(e));this.clearHexerCast()});this.hudUpdate();this.hint('Найди осколки света и доберись до Стража Пепла.');
     this.input.keyboard.on('keydown-SPACE',()=>this.attack());
     this.pausedGame=false;this.pauseUi=null;this.input.keyboard.on('keydown-ESC',()=>this.pausedGame?this.resumeGame():this.pauseGame());
     this.add.text(W-170,18,'КАРТА',{fontSize:13,color:'#fff',backgroundColor:'#26334f',padding:9}).setOrigin(1,0).setScrollFactor(0).setDepth(40).setInteractive().on('pointerdown',()=>this.toggleMap());
