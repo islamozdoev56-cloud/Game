@@ -1103,3 +1103,31 @@ test('the northern guardian telegraphs area attacks that can be dodged', async (
   expect(result.finalPhase.radius).toBeGreaterThan(result.warning.radius);
   expect(result.finalPhase.damage).toBeGreaterThan(25);
 });
+
+
+test('northern dodge roll grants brief invulnerability and has a cooldown', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    s.joy.active = false;
+    s.lastMove = { x: 0, y: 1 };
+    s.dodge.cooldown = 0;
+    const started = s.startDodge();
+    const first = { active: s.dodge.active, vx: s.dodge.vx, vy: s.dodge.vy, invuln: s.invuln, cooldown: s.dodge.cooldown };
+    const blocked = s.startDodge();
+    s.dodge.remaining = 1;
+    s.update(100, 20);
+    return { started, first, blocked, ended: !s.dodge.active, alpha: s.player.alpha };
+  });
+  expect(result.started).toBe(true);
+  expect(result.first.active).toBe(true);
+  expect(result.first.vy).toBeGreaterThan(600);
+  expect(result.first.invuln).toBeGreaterThanOrEqual(300);
+  expect(result.first.cooldown).toBe(1250);
+  expect(result.blocked).toBe(false);
+  expect(result.ended).toBe(true);
+  expect(result.alpha).toBe(1);
+});
