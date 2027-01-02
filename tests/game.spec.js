@@ -833,3 +833,66 @@ test('melee attacks chain into a stronger three-hit combo with critical strikes'
   expect(result.comboStage).toBe(3);
   expect(result.criticalDamage).toBe(50);
 });
+
+
+test('level-ups award skill points and all three skill branches affect gameplay and persist', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.xp = 99; s.gainXp(201);
+    const pointsAfterTwoLevels = s.skillPoints;
+    const lightBought = s.buySkill('light');
+    const heavyBought = s.buySkill('heavy');
+    s.xp = 299; s.gainXp(1);
+    const weaponBought = s.buySkill('weapon');
+    s.toggleSkills();
+    const skillUiVisible = !!s.skillsUi && s.skillsUi.list.some(o => o.type === 'Text' && String(o.text).includes('ДРЕВО НАВЫКОВ'));
+    s.toggleSkills();
+
+    const enemy = s.enemies.getChildren().find(e => e.active && !e.isBoss);
+    enemy.setPosition(s.player.x + 100, s.player.y); enemy.body.reset(enemy.x, enemy.y); enemy.hp = 500;
+    s.skillCD = 0; s.useSkill(); const lightDamage = 500-enemy.hp;
+    enemy.setPosition(s.player.x + 50, s.player.y); enemy.body.reset(enemy.x, enemy.y); enemy.hp = 1000;
+    s.stamina = 100; s.heavyAttackCD = 0; s.heavyAttack(); const heavyDamage = 1000-enemy.hp;
+    const saved = JSON.parse(localStorage.getItem('echo-last-light-save'));
+    return { pointsAfterTwoLevels, lightBought, heavyBought, weaponBought, skillUiVisible,
+      level: s.level, skillPoints: s.skillPoints, weaponMastery: s.weaponMastery,
+      lightMastery: s.lightMastery, heavyMastery: s.heavyMastery, attackPower: s.attackPower,
+      lightDamage, heavyDamage, stamina: s.stamina,
+      savedPoints: saved.skillPoints, savedWeapon: saved.weaponMastery,
+      savedLight: saved.lightMastery, savedHeavy: saved.heavyMastery };
+  });
+  expect(result.pointsAfterTwoLevels).toBe(2);
+  expect(result.lightBought).toBe(true);
+  expect(result.heavyBought).toBe(true);
+  expect(result.weaponBought).toBe(true);
+  expect(result.skillUiVisible).toBe(true);
+  expect(result.level).toBe(4);
+  expect(result.skillPoints).toBe(0);
+  expect(result.weaponMastery).toBe(1);
+  expect(result.lightMastery).toBe(1);
+  expect(result.heavyMastery).toBe(1);
+  expect(result.attackPower).toBe(43);
+  expect(result.lightDamage).toBe(55);
+  expect(result.heavyDamage).toBe(86);
+  expect(result.stamina).toBe(68);
+  expect(result.savedPoints).toBe(0);
+  expect(result.savedWeapon).toBe(1);
+  expect(result.savedLight).toBe(1);
+  expect(result.savedHeavy).toBe(1);
+
+  await page.reload();
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const restored = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    return { level:s.level, skillPoints:s.skillPoints, weapon:s.weaponMastery,
+      light:s.lightMastery, heavy:s.heavyMastery, attackPower:s.attackPower };
+  });
+  expect(restored).toEqual({ level:4, skillPoints:0, weapon:1, light:1, heavy:1, attackPower:43 });
+});
