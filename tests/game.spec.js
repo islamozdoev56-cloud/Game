@@ -809,3 +809,27 @@ test('guarding also reduces mage projectile and ash guardian shockwave damage', 
   expect(result.bossDamage).toBe(5);
   expect(result.mageDamage).toBe(3);
 });
+
+
+test('melee attacks chain into a stronger three-hit combo with critical strikes', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const enemy = s.enemies.getChildren().find(e => e.active && !e.isBoss);
+    enemy.setPosition(s.player.x + 45, s.player.y); enemy.body.reset(enemy.x, enemy.y); enemy.hp = 1000;
+    s.rollCritical = () => false;
+    const damages = [];
+    for (let i=0;i<3;i++) { const before=enemy.hp; s.attackCD=0; s.attack(); damages.push(before-enemy.hp); }
+    const comboStage = s.comboStage;
+    s.comboTimer=0; s.attackCD=0; s.rollCritical=()=>true;
+    const beforeCritical=enemy.hp; s.attack(); const criticalDamage=beforeCritical-enemy.hp;
+    return { damages, comboStage, criticalDamage };
+  });
+  expect(result.damages).toEqual([28, 33, 41]);
+  expect(result.comboStage).toBe(3);
+  expect(result.criticalDamage).toBe(50);
+});
