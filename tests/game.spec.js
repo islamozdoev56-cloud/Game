@@ -1299,3 +1299,39 @@ test('Ashen Reach elite enemies drop relics and rune traps allow a dodge window'
   expect(result.trapDisabled).toBe(true);
   expect(result.escaped).toBe(false);
 });
+
+
+test('Source Nova freezes nearby enemies and assault waves culminate in the Ashen Knight', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    const enemy = s.enemies.getChildren().find(e => e.active && e.typeName !== 'boss');
+    s.player.setPosition(1000,1000);s.player.body.reset(1000,1000);
+    enemy.setPosition(1040,1000);enemy.body.reset(1040,1000);enemy.hp=1000;
+    const cast = s.castSourceNova();
+    const frozen = enemy.frozenUntil > s.time.now;
+    const cooldown = s.skillCooldown;
+    s.defeatedCount=5;s.assaultWave=0;const wave1=s.checkAssaultWave();
+    s.defeatedCount=14;const wave2=s.checkAssaultWave();
+    s.defeatedCount=22;const wave3=s.checkAssaultWave();
+    const miniboss=s.enemies.getChildren().find(e=>e.active&&e.typeName==='miniBoss');
+    const saveBefore=JSON.parse(localStorage.getItem('echo-last-light-save')||'{}');
+    s.save();
+    const saved=JSON.parse(localStorage.getItem('echo-last-light-save')||'{}');
+    return {cast,frozen,cooldown,wave1,wave2,wave3,wave:s.assaultWave,miniboss:!!miniboss,minibossHp:miniboss?.maxHp,savedWave:saved.ashenWave,savedKills:saved.ashenKills};
+  });
+  expect(result.cast).toBe(true);
+  expect(result.frozen).toBe(true);
+  expect(result.cooldown).toBe(8500);
+  expect(result.wave1).toBe(true);
+  expect(result.wave2).toBe(true);
+  expect(result.wave3).toBe(true);
+  expect(result.wave).toBe(3);
+  expect(result.miniboss).toBe(true);
+  expect(result.minibossHp).toBe(280);
+  expect(result.savedWave).toBe(3);
+  expect(result.savedKills).toBe(22);
+});
