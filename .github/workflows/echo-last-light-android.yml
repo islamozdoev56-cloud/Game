@@ -27,8 +27,6 @@ jobs:
         run: npm install
       - name: Test game systems
         run: npm test
-      - name: Build web game
-        run: npm run build
       - name: Build web version for GitHub Pages
         run: npm run build:web
       - name: Publish web version
