@@ -1377,6 +1377,22 @@ test('Ashen Knight telegraphs three special attacks and hero chains a three-hit 
 });
 
 
+
+test('chapter one combo chain resets after its timing window expires', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s=window.__ECHO_TEST__.scene();
+    s.attackCD=0;s.comboTimer=0;s.attack();const first=s.comboStep;
+    s.attackCD=0;s.comboTimer=1;s.attack();const second=s.comboStep;
+    s.attackCD=0;s.comboTimer=0;s.attack();const reset=s.comboStep;
+    return {first,second,reset};
+  });
+  expect(result).toEqual({first:1,second:2,reset:1});
+});
+
 test('chapter one supports independent simultaneous joystick and combat touch controls', async ({ page }) => {
   await page.goto('/?test=1');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
