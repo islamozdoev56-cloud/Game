@@ -390,7 +390,7 @@ class AshenReach extends Phaser.Scene{
   if(!this.lootDrops)return;
   this.lootDrops.slice().forEach(d=>{
    d.glow.setPosition(d.x,d.y-8);d.orb.setPosition(d.x,d.y-8);
-   d.orb.y+=Math.sin(this.time.now*.006+d.x)*.12;
+   d.orb.setPosition(d.x,d.y-8+Math.sin(this.time.now*.006+d.x)*5);
    if(Phaser.Math.Distance.Between(this.player.x,this.player.y,d.x,d.y)<48)this.collectLoot(d);
   });
  }
