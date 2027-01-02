@@ -1029,3 +1029,21 @@ test('the northern guardian escalates through three combat phases', async ({ pag
   });
   expect(phases).toEqual({ initial: 1, second: 2, third: 3 });
 });
+
+
+test('northern hexers fire aimed ranged projectiles with a cooldown', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    const hexer = s.enemies.getChildren().find(e => e.active && e.typeName === 'hexer');
+    hexer.attackCD = 0;
+    s.fireHexerOrb(hexer);
+    return { count: s.projectiles.length, cooldown: hexer.attackCD, speed: Math.hypot(s.projectiles[0].vx, s.projectiles[0].vy) };
+  });
+  expect(result.count).toBe(1);
+  expect(result.cooldown).toBe(2300);
+  expect(result.speed).toBeGreaterThan(240);
+});
