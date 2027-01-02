@@ -116,6 +116,16 @@ class Game extends Phaser.Scene{
     this.hud=this.add.text(14,12,'',{fontSize:14,color:'#fff',stroke:'#07101e',strokeThickness:4, lineSpacing:3, wordWrap:{width:245}}).setScrollFactor(0).setDepth(30);
     this.notice=this.add.text(W/2,H-160,'',{fontSize:14,color:'#fff2bf',align:'center',wordWrap:{width:360},stroke:'#151022',strokeThickness:4}).setScrollFactor(0).setOrigin(.5).setDepth(30);
     this.bossLabel=this.add.text(W/2,65,'СТРАЖ ПЕПЛА',{fontSize:15,color:'#f4d8ff'}).setOrigin(.5).setScrollFactor(0).setDepth(30).setVisible(false);
+    // Mobile browsers may suspend or close a tab before the next 5-second autosave.
+    // Flush progress when the page is backgrounded or the browser starts navigating away.
+    this.flushProgress=()=>{if(this.player?.active&&!this.ended)this.save()};
+    this.onVisibilityChange=()=>{if(document.visibilityState==='hidden')this.flushProgress()};
+    window.addEventListener('pagehide',this.flushProgress);
+    document.addEventListener('visibilitychange',this.onVisibilityChange);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+      window.removeEventListener('pagehide',this.flushProgress);
+      document.removeEventListener('visibilitychange',this.onVisibilityChange);
+    });
     this.autosaveCD=0;this.hudUpdate();this.hint('Найди осколки света и доберись до Стража Пепла.');
     this.input.keyboard.on('keydown-SPACE',()=>this.attack());
     this.pausedGame=false;this.pauseUi=null;this.input.keyboard.on('keydown-ESC',()=>this.pausedGame?this.resumeGame():this.pauseGame());
