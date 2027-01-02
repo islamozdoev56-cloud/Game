@@ -1195,3 +1195,23 @@ test('Ashen Reach supports simultaneous touch pointers for movement and combat',
   expect(result.dodgeReady).toBe(true);
   expect(result.touchAction).toBe('none');
 });
+
+
+test('mobile game canvas uses the full viewport without a boot panel', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  const result = await page.evaluate(() => {
+    const canvas = document.querySelector('#game canvas');
+    const rect = canvas.getBoundingClientRect();
+    return {
+      bootPanel: !!document.querySelector('#boot'),
+      canvasWidth: rect.width,
+      canvasHeight: rect.height,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight
+    };
+  });
+  expect(result.bootPanel).toBe(false);
+  expect(result.canvasWidth).toBeGreaterThan(result.viewportWidth * 0.95);
+  expect(result.canvasHeight).toBeGreaterThan(result.viewportHeight * 0.95);
+});
