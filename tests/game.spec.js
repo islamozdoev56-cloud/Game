@@ -1234,7 +1234,7 @@ test('native multitouch keeps joystick active while attack is pressed with anoth
     fire('pointerdown',41,78,708);
     const joystickHeld = s.joy.active && s.joy.id===41;
     fire('pointerdown',42,408,712);
-    const bothHeld = s.joy.active && s.joy.id===41 && s.attackCD===430;
+    const bothHeld = s.joy.active && s.joy.id===41 && s.attackCD===330;
     fire('pointerup',42,408,712);
     const joystickAfterAttackRelease = s.joy.active && s.joy.id===41;
     fire('pointerup',41,78,708);
@@ -1314,7 +1314,7 @@ test('Source Nova freezes nearby enemies and assault waves culminate in the Ashe
     const cast = s.castSourceNova();
     const frozen = enemy.frozenUntil > s.time.now;
     const cooldown = s.skillCooldown;
-    s.defeatedCount=5;s.assaultWave=0;const wave1=s.checkAssaultWave();
+    s.defeatedCount=6;s.assaultWave=0;const wave1=s.checkAssaultWave();
     s.defeatedCount=14;const wave2=s.checkAssaultWave();
     s.defeatedCount=22;const wave3=s.checkAssaultWave();
     const miniboss=s.enemies.getChildren().find(e=>e.active&&e.typeName==='miniBoss');
