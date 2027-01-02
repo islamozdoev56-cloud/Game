@@ -274,12 +274,12 @@ class Game extends Phaser.Scene{
     [[340,500],[700,720],[300,980],[670,1130]].forEach(([x,y],i)=>point(x,y,this.collectedShards.includes(i)?0x72eaff:0x687b82,5));
     point(805,790,this.reliquaryOpened?0x777777:this.guardianDefeated?0x9eeaff:0xff9a75,6);
     point(270,1120,this.vaultOpened?0x777777:this.puzzleStep===3?0x9eeaff:0xb78a58,6);
-    point(1110,180,0x9ab78c,5);point(1110,1370,0x9ab78c,5);
+    point(1110,180,0x9ab78c,5);point(1110,1370,0x9ab78c,5);point(1300,1515,this.shadowHunterDefeated?0x777777:0x78bfff,7);
     point(720,1810,this.boss?.active?0xff7777:0x777777,7);
     const playerX=Phaser.Math.Clamp(this.player.x,0,1440),playerY=Phaser.Math.Clamp(this.player.y,0,1920);
     point(playerX,playerY,0xffd66e,7);
     ui.add(this.add.text(W/2,555,'Жёлтая — ты · Голубые — осколки · Красная — Страж Пепла',{fontSize:11,color:'#cbd8ef',align:'center'}).setOrigin(.5));
-    ui.add(this.add.text(W/2,580,'Зелёные — маршруты · Оранжевая — восточная крипта',{fontSize:11,color:'#cbd8ef',align:'center'}).setOrigin(.5));
+    ui.add(this.add.text(W/2,580,'Зелёные — маршруты · Голубая — Охотник из тени · Оранжевая — крипта',{fontSize:11,color:'#cbd8ef',align:'center'}).setOrigin(.5));
     const close=this.add.text(W/2,660,'ЗАКРЫТЬ КАРТУ',{fontSize:17,color:'#fff',backgroundColor:'#5937a0',padding:13}).setOrigin(.5).setInteractive();
     close.on('pointerdown',()=>this.toggleMap());ui.add(close);
   }
