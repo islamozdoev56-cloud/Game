@@ -671,3 +671,50 @@ test('enemy loot drops gold and rolls emeralds and diamonds at the configured ch
   expect(result.savedDiamonds).toBe(1);
   expect(result.remaining).toBe(0);
 });
+
+
+test('emerald elixirs and the one-time diamond rune are usable and persist', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.emeralds = 1; s.diamonds = 1; s.hp = 60; s.save();
+    s.toggleInventory();
+    const inventoryText = s.inventoryUi.list.filter(o => o.type === 'Text').map(o => o.text).join(' ');
+    s.toggleInventory();
+    const elixirBought = s.buyHealingElixir();
+    const runeBought = s.buyDiamondRune();
+    const duplicateRuneRejected = !s.buyDiamondRune();
+    const saved = JSON.parse(localStorage.getItem('echo-last-light-save'));
+    return { inventoryShowsGems: inventoryText.includes('◆ 1') && inventoryText.includes('◈ 1'),
+      elixirBought, runeBought, duplicateRuneRejected, hp: s.hp, emeralds: s.emeralds,
+      diamonds: s.diamonds, attackPower: s.attackPower, runeOwned: s.diamondRuneOwned,
+      savedHp: saved.hp, savedAttackPower: saved.attackPower, savedRune: saved.diamondRuneOwned };
+  });
+  expect(result.inventoryShowsGems).toBe(true);
+  expect(result.elixirBought).toBe(true);
+  expect(result.runeBought).toBe(true);
+  expect(result.duplicateRuneRejected).toBe(true);
+  expect(result.hp).toBe(95);
+  expect(result.emeralds).toBe(0);
+  expect(result.diamonds).toBe(0);
+  expect(result.attackPower).toBe(32);
+  expect(result.runeOwned).toBe(true);
+  expect(result.savedHp).toBe(95);
+  expect(result.savedAttackPower).toBe(32);
+  expect(result.savedRune).toBe(true);
+
+  await page.reload();
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const restored = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    return { hp: s.hp, emeralds: s.emeralds, diamonds: s.diamonds,
+      attackPower: s.attackPower, runeOwned: s.diamondRuneOwned };
+  });
+  expect(restored).toEqual({ hp: 95, emeralds: 0, diamonds: 0, attackPower: 32, runeOwned: true });
+});
