@@ -1335,3 +1335,43 @@ test('Source Nova freezes nearby enemies and assault waves culminate in the Ashe
   expect(result.savedWave).toBe(3);
   expect(result.savedKills).toBe(22);
 });
+
+
+test('Ashen Knight telegraphs three special attacks and hero chains a three-hit combo', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    s.player.setPosition(1000,1000);s.player.body.reset(1000,1000);s.lastMove={x:1,y:0};
+    const target=s.spawnEnemy(1050,1000,'stalker');target.hp=1000;
+    const damages=[];
+    for(let i=0;i<3;i++){s.attackCD=0;s.attack();damages.push(1000-target.hp);target.hp=1000}
+    const knight=s.spawnEnemy(1200,1000,'miniBoss');
+    knight.specialCooldown=0;knight.specialPattern=0;s.invuln=0;
+    const hp=s.stats.hp;
+    const began=s.updateMiniBossAttack(knight,16);
+    const telegraph=knight.specialState==='slam'&&!!knight.specialMark;
+    const escapedDamageBefore=s.stats.hp;
+    s.player.setPosition(knight.specialX,knight.specialY);s.player.body.reset(knight.specialX,knight.specialY);
+    s.updateMiniBossAttack(knight,800);
+    const slamDamage=escapedDamageBefore-s.stats.hp;
+    knight.specialCooldown=0;knight.specialPattern=1;knight.specialState='';
+    s.updateMiniBossAttack(knight,16);
+    const dash=knight.specialState==='dash';
+    knight.specialCooldown=0;knight.specialPattern=2;knight.specialState='';
+    s.updateMiniBossAttack(knight,16);
+    const fan=knight.specialState==='fan';
+    return {damages,combo:s.comboStep,began,telegraph,slamDamage,dash,fan};
+  });
+  expect(result.damages[0]).toBeGreaterThan(0);
+  expect(result.damages[1]).toBeGreaterThan(result.damages[0]);
+  expect(result.damages[2]).toBeGreaterThan(result.damages[1]);
+  expect(result.combo).toBe(3);
+  expect(result.began).toBe(true);
+  expect(result.telegraph).toBe(true);
+  expect(result.slamDamage).toBe(28);
+  expect(result.dash).toBe(true);
+  expect(result.fan).toBe(true);
+});
