@@ -611,6 +611,7 @@ test('shadow hunter warns, locks its dash direction, and can be dodged', async (
   const result = await page.evaluate(() => {
     const s = window.__ECHO_TEST__.scene();
     const hunter = s.enemies.getChildren().find(e => e.active && e.enemyType === 'shadow');
+    hunter.shadowCooldown = 0;
     const before = { x: s.player.x, y: s.player.y };
     hunter.setPosition(before.x + 120, before.y - 80);
     hunter.body.reset(hunter.x, hunter.y);
@@ -622,6 +623,7 @@ test('shadow hunter warns, locks its dash direction, and can be dodged', async (
     hunter.shadowWindup = 1;
     s.update(1000, 16);
     const launched = hunter.shadowDash > 0;
+    s.update(1016, 16);
     const velocity = { x: hunter.body.velocity.x, y: hunter.body.velocity.y };
     const lockedDirection = Math.sign(velocity.x) === Math.sign(locked.x) && Math.sign(velocity.y) === Math.sign(locked.y);
     const markCleared = !hunter.shadowMark?.active && !hunter.shadowLine?.active;
@@ -643,6 +645,7 @@ test('shadow hunter damages the player at most once per dash', async ({ page }) 
   const result = await page.evaluate(() => {
     const s = window.__ECHO_TEST__.scene();
     const hunter = s.enemies.getChildren().find(e => e.active && e.enemyType === 'shadow');
+    hunter.shadowCooldown = 0;
     hunter.setPosition(s.player.x + 100, s.player.y);
     hunter.body.reset(hunter.x, hunter.y);
     s.beginShadowDash(hunter);
@@ -672,6 +675,7 @@ test('shadow hunter warning effects are removed when it dies', async ({ page }) 
   const result = await page.evaluate(() => {
     const s = window.__ECHO_TEST__.scene();
     const hunter = s.enemies.getChildren().find(e => e.active && e.enemyType === 'shadow');
+    hunter.shadowCooldown = 0;
     s.beginShadowDash(hunter);
     const existed = !!hunter.shadowMark?.active && !!hunter.shadowLine?.active;
     s.defeatEnemy(hunter);
