@@ -451,6 +451,7 @@ class AshenReach extends Phaser.Scene{
  }
  updateNorthernEnemy(e,dt){
   if(!e.active)return;
+  if(e.frozenUntil>this.time.now){e.body.setVelocity(0,0);return}
   if(e===this.boss&&!this.bossSealOpen){e.body.setVelocity(0,0);return}
   const d=Phaser.Math.Distance.Between(e.x,e.y,this.player.x,this.player.y);
   e.attackCD=Math.max(0,e.attackCD-dt);
@@ -488,7 +489,7 @@ class AshenReach extends Phaser.Scene{
  }
  fireHexerOrb(e){const a=Math.atan2(this.player.y-e.y,this.player.x-e.x),orb=this.add.circle(e.x,e.y-8,9,0xc99aff).setStrokeStyle(3,0xf0dcff).setDepth(200);this.projectiles.push({orb,vx:Math.cos(a)*255,vy:Math.sin(a)*255,life:1900,damage:12});e.attackCD=2300;this.cameras.main.shake(55,.0008)}
  spawnEnemy(x,y,type){
-  const color={stalker:0x87909b,wraith:0x73cbe5,brute:0xb67c59,hexer:0xb58bd6,boss:0x8ddcff,archer:0xd9a45f,frostling:0x79d9ee,bomber:0xd46b55}[type],r=type==='boss'?36:type==='miniBoss'?31:type==='brute'||type==='bomber'?22:17;
+  const color={stalker:0x87909b,wraith:0x73cbe5,brute:0xb67c59,hexer:0xb58bd6,boss:0x8ddcff,miniBoss:0xd66b55,archer:0xd9a45f,frostling:0x79d9ee,bomber:0xd46b55}[type],r=type==='boss'?36:type==='miniBoss'?31:type==='brute'||type==='bomber'?22:17;
   const parts=[this.add.ellipse(0,14,r*1.6,10,0x080b12,.5),this.add.circle(0,-8,r,color).setStrokeStyle(3,0x171d2a),this.add.circle(-7,-12,4,0xffd9a1),this.add.circle(7,-12,4,0xffd9a1)];
   if(type==='brute'){parts.push(this.add.rectangle(-22,-7,13,22,0x76513e).setStrokeStyle(2,0xd19a6c),this.add.rectangle(22,-7,13,22,0x76513e).setStrokeStyle(2,0xd19a6c))}
   if(type==='wraith'){parts.push(this.add.ellipse(0,-7,56,70,0x64d9f4,.12).setStrokeStyle(2,0x9beaff,.55),this.add.triangle(0,22,-18,0,0,28,18,0,0x3e91b0,.85))}
