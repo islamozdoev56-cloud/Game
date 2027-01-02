@@ -541,11 +541,11 @@ test('hexer warns along its target line before launching a dodgeable projectile'
     const warning = !!s.mageCast?.line?.active && !!s.mageCast?.mark?.active;
     const countBefore = s.enemyProjectiles.countActive(true);
     const lockedTarget = { x: s.mageCast.targetX, y: s.mageCast.targetY };
-    s.player.setPosition(s.player.x, s.player.y - 100);
+    s.player.setPosition(s.player.x, s.player.y + 90);
     s.player.body.reset(s.player.x, s.player.y);
     s.update(1000, 600);
     const projectile = s.enemyProjectiles.getChildren().find(p => p.active);
-    const dx=lockedTarget.x-mage.x,dy=lockedTarget.y-mage.y;const aimDot=(projectile?.body.velocity.x||0)*dx+(projectile?.body.velocity.y||0)*dy;return { started, warning, countBefore, countAfter: s.enemyProjectiles.countActive(true), aimDot, castCleared: s.mageCast === null };
+    const dx=lockedTarget.x-(projectile?.x||mage.x),dy=lockedTarget.y-(projectile?.y||mage.y);const aimDot=(projectile?.body.velocity.x||0)*dx+(projectile?.body.velocity.y||0)*dy;return { started, warning, countBefore, countAfter: s.enemyProjectiles.countActive(true), aimDot, castCleared: s.mageCast === null };
   });
   expect(result.started).toBe(true);
   expect(result.warning).toBe(true);
