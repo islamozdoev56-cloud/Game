@@ -1047,3 +1047,59 @@ test('northern hexers fire aimed ranged projectiles with a cooldown', async ({ p
   expect(result.cooldown).toBe(2300);
   expect(result.speed).toBeGreaterThan(240);
 });
+
+
+test('the northern guardian telegraphs area attacks that can be dodged', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.ashenScene();
+    s.progress.shards = [0, 1, 2, 3];
+    s.progress.camps = [0, 1, 2];
+    s.checkBossSeal();
+    const boss = s.boss;
+    s.player.setPosition(4300, 6100);
+    s.player.body.reset(4300, 6100);
+    s.invuln = 0;
+    s.startNorthernBossAttack(boss);
+    const warning = {
+      active: !!s.bossAttack,
+      label: s.bossAttack?.text.text,
+      radius: s.bossAttack?.radius,
+      target: { x: s.bossAttack?.x, y: s.bossAttack?.y }
+    };
+    s.player.setPosition(4300, 5800);
+    s.player.body.reset(4300, 5800);
+    const hpBeforeDodge = s.stats.hp;
+    const dodgeHit = s.resolveNorthernBossAttack();
+    const hpAfterDodge = s.stats.hp;
+    s.player.setPosition(4300, 6100);
+    s.player.body.reset(4300, 6100);
+    s.startNorthernBossAttack(boss);
+    const hpBeforeHit = s.stats.hp;
+    const landed = s.resolveNorthernBossAttack();
+    const hpAfterHit = s.stats.hp;
+    boss.bossPhase = 3;
+    s.startNorthernBossAttack(boss);
+    const finalPhase = { radius: s.bossAttack.radius, damage: s.bossAttack.damage, windup: s.bossAttack.remaining };
+    s.bossAttack.graphic.destroy();
+    s.bossAttack.text.destroy();
+    s.bossAttack = null;
+    return {
+      warning, dodgeHit, hpBeforeDodge, hpAfterDodge, landed,
+      hpBeforeHit, hpAfterHit, finalPhase
+    };
+  });
+  expect(result.warning.active).toBe(true);
+  expect(result.warning.label).toContain('УДАР');
+  expect(result.warning.radius).toBeGreaterThan(100);
+  expect(result.warning.target).toEqual({ x: 4300, y: 6100 });
+  expect(result.dodgeHit).toBe(false);
+  expect(result.hpAfterDodge).toBe(result.hpBeforeDodge);
+  expect(result.landed).toBe(true);
+  expect(result.hpAfterHit).toBeLessThan(result.hpBeforeHit);
+  expect(result.finalPhase.radius).toBeGreaterThan(result.warning.radius);
+  expect(result.finalPhase.damage).toBeGreaterThan(25);
+});
