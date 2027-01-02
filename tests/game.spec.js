@@ -964,6 +964,23 @@ test('the northern portal opens Ashen Reach and survives reloads', async ({ page
 });
 
 
+
+test('Ashen Reach map marks all unfinished shards camps and northern guardian', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startAshen());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.ashenState().active)).toBe(true);
+  const result=await page.evaluate(()=>{
+    const s=window.__ECHO_TEST__.ashenScene();
+    s.toggleRegionMap();
+    return {markers:s.mapObjectiveMarkers.map(m=>m.kind),unfinished:s.mapObjectiveMarkers.filter(m=>!m.done).length,shards:s.mapObjectiveMarkers.filter(m=>m.kind==='shard').length,camps:s.mapObjectiveMarkers.filter(m=>m.kind==='camp').length,boss:s.mapObjectiveMarkers.some(m=>m.kind==='boss')};
+  });
+  expect(result.shards).toBe(4);
+  expect(result.camps).toBe(3);
+  expect(result.boss).toBe(true);
+  expect(result.unfinished).toBe(8);
+});
+
 test('Ashen Reach map and quest journal open and close cleanly', async ({ page }) => {
   await page.goto('/?test=1');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
