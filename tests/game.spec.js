@@ -784,3 +784,28 @@ test('blocking reduces incoming damage and a timed parry staggers melee enemies'
   expect(result.guarded.stamina).toBe(82);
   expect(result.released).toBe(true);
 });
+
+
+test('guarding also reduces mage projectile and ash guardian shockwave damage', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    s.hp = 100; s.armorIndex = 1; s.stamina = 100; s.invuln = 0;
+    s.beginBlock('test'); s.blockStartedAt = s.time.now - 500;
+    s.hitPlayer(s.boss, 24);
+    const bossDamage = 100-s.hp;
+    s.endBlock('test');
+    s.hp = 100; s.armorIndex = 0; s.stamina = 100; s.invuln = 0;
+    s.beginBlock('test'); s.blockStartedAt = s.time.now - 500;
+    s.hitPlayer({ active: true, isBoss: false, enemyType: 'hexer' }, 11);
+    const mageDamage = 100-s.hp;
+    s.endBlock('test');
+    return { bossDamage, mageDamage };
+  });
+  expect(result.bossDamage).toBe(5);
+  expect(result.mageDamage).toBe(3);
+});
