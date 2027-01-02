@@ -562,7 +562,7 @@ test('hexer warns along its target line before launching a dodgeable projectile'
     const countBefore = s.enemyProjectiles.countActive(true);
     const lockedTarget = { x: s.mageCast.targetX, y: s.mageCast.targetY };
     const probe = s.fireHexer(mage, mage.x - 120, mage.y + 100);
-    const directionCorrect = probe.body.velocity.x < 0 && probe.body.velocity.y > 0;
+    const directionCorrect = probe.launchVector.x < 0 && probe.launchVector.y > 0 && probe.body.velocity.x === probe.launchVector.x && probe.body.velocity.y === probe.launchVector.y;
     probe.destroy();
     s.update(1000, 600);
     const projectile = s.enemyProjectiles.getChildren().find(p => p.active);
@@ -600,6 +600,87 @@ test('brute enemy telegraphs a ground slam that can be dodged', async ({ page })
   expect(result.hpAfter).toBe(result.hpBefore);
   expect(result.cooldown).toBeGreaterThan(0);
   expect(result.markCleared).toBe(true);
+});
+
+
+test('shadow hunter warns, locks its dash direction, and can be dodged', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const hunter = s.enemies.getChildren().find(e => e.active && e.enemyType === 'shadow');
+    const before = { x: s.player.x, y: s.player.y };
+    hunter.setPosition(before.x + 120, before.y - 80);
+    hunter.body.reset(hunter.x, hunter.y);
+    const started = s.beginShadowDash(hunter);
+    const warned = !!hunter.shadowMark?.active && !!hunter.shadowLine?.active && hunter.shadowWindup > 0 && !hunter.shadowDash;
+    const locked = { ...hunter.shadowDirection };
+    s.player.setPosition(before.x - 180, before.y + 120);
+    s.player.body.reset(s.player.x, s.player.y);
+    hunter.shadowWindup = 1;
+    s.update(1000, 16);
+    const launched = hunter.shadowDash > 0;
+    const velocity = { x: hunter.body.velocity.x, y: hunter.body.velocity.y };
+    const lockedDirection = Math.sign(velocity.x) === Math.sign(locked.x) && Math.sign(velocity.y) === Math.sign(locked.y);
+    const markCleared = !hunter.shadowMark?.active && !hunter.shadowLine?.active;
+    return { started, warned, launched, lockedDirection, markCleared, dashCount: s.shadowDashCount, velocity };
+  });
+  expect(result.started).toBe(true);
+  expect(result.warned).toBe(true);
+  expect(result.launched).toBe(true);
+  expect(result.lockedDirection).toBe(true);
+  expect(result.markCleared).toBe(true);
+  expect(result.dashCount).toBe(1);
+});
+
+test('shadow hunter damages the player at most once per dash', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const hunter = s.enemies.getChildren().find(e => e.active && e.enemyType === 'shadow');
+    hunter.setPosition(s.player.x + 100, s.player.y);
+    hunter.body.reset(hunter.x, hunter.y);
+    s.beginShadowDash(hunter);
+    hunter.shadowWindup = 1;
+    s.update(1000, 16);
+    hunter.setPosition(s.player.x + 5, s.player.y);
+    hunter.body.reset(hunter.x, hunter.y);
+    s.invuln = 0;
+    const hpBefore = s.hp;
+    s.update(1016, 16);
+    const hpAfterHit = s.hp;
+    s.invuln = 0;
+    s.update(1032, 16);
+    return { hpBefore, hpAfterHit, hpAfterSecond: s.hp, hitCount: s.shadowHitCount, hitFlag: hunter.shadowHit };
+  });
+  expect(result.hpAfterHit).toBeLessThan(result.hpBefore);
+  expect(result.hpAfterSecond).toBe(result.hpAfterHit);
+  expect(result.hitCount).toBe(1);
+  expect(result.hitFlag).toBe(true);
+});
+
+test('shadow hunter warning effects are removed when it dies', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect(page.locator('#game canvas')).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => window.__ECHO_TEST__.startGame());
+  await expect.poll(() => page.evaluate(() => window.__ECHO_TEST__.state().active)).toBe(true);
+  const result = await page.evaluate(() => {
+    const s = window.__ECHO_TEST__.scene();
+    const hunter = s.enemies.getChildren().find(e => e.active && e.enemyType === 'shadow');
+    s.beginShadowDash(hunter);
+    const existed = !!hunter.shadowMark?.active && !!hunter.shadowLine?.active;
+    s.defeatEnemy(hunter);
+    return { existed, markGone: !hunter.shadowMark?.active, lineGone: !hunter.shadowLine?.active, inactive: !hunter.active };
+  });
+  expect(result.existed).toBe(true);
+  expect(result.markGone).toBe(true);
+  expect(result.lineGone).toBe(true);
+  expect(result.inactive).toBe(true);
 });
 
 test('isometric preview renders a diamond world and supports keyboard movement', async ({ page }) => {
