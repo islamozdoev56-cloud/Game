@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./src/style.css?v=3" />
 </head>
 <body>
-  <div id="game"><div id="boot" style="padding:24px;color:#e8e3ff;text-align:center;font:16px system-ui">Загрузка игрового движка…</div></div>
+  <div id="game"></div>
   <script>
     (function () {
       const root = document.getElementById('game');
@@ -31,7 +31,7 @@
           settled = true;
           clearTimeout(timer);
           if (!window.Phaser) { if (fallbacks.length) load(fallbacks.shift(), fallbacks); else fail('Файл движка загрузился, но Phaser не найден ни в одном источнике.'); return; }
-          import('./src/main.js?v=27').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
+          import('./src/main.js?v=28').catch(function (e) { console.error(e); fail('Ошибка запуска игры: ' + (e.message || e)); });
         };
         s.onerror = function () {
           if (settled) return;
