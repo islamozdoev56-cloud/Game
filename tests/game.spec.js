@@ -492,10 +492,10 @@ test('player attack and light burst both damage the ash guardian', async ({ page
     const afterAttack = s.boss.hp;
     s.skillCD = 0;
     s.useSkill();
-    return { before, afterAttack, afterSkill: s.boss.hp };
+    return { before, afterAttack, afterSkill: s.boss.hp, impacts: s.combatImpactCount };
   });
   expect(result.afterAttack).toBeLessThan(result.before);
-  expect(result.afterSkill).toBeLessThan(result.afterAttack);
+  expect(result.afterSkill).toBeLessThan(result.afterAttack);\n  expect(result.impacts).toBe(2);
 });
 
 test('isometric preview renders a diamond world and supports keyboard movement', async ({ page }) => {
